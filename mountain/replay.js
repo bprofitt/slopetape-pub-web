@@ -60,7 +60,7 @@ function camera(){
   let v=ghost?focus:active();
   const f=local(v);
   center=v.pos(f);
-  scale=Math.min(W*.32,H*(mode==='rider'?.33:(W<=600?.222:.26)))*zoom;
+  scale=Math.min(W*.32,H*(mode==='rider'?.33:.26))*zoom;
   cy=H*(W<=600?.61:.60);
   if(mode==='chase'){
    const entry=ghost?0:Math.atan2(gps(.01)[1]-gps(0)[1],gps(.01)[0]-gps(0)[0]);

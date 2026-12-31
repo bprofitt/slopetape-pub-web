@@ -4,7 +4,7 @@ function rider(v){
  let f=local(v),[x,y,z]=v.pos(f),{roll,heading,instruments}=pose(v);
  const rad=pi/180,r=roll*rad;
  let a=ghost?0:Math.atan2(gps(.01)[1]-gps(0)[1],gps(.01)[0]-gps(0)[0]);
- const t=a+heading*rad, s=v.mountain?clamp((W<600?34:60)/scale,1,300):mode==='rider'?1:clamp((ghost?86:65)/scale,1.15,ghost?4.7:8);
+ const t=a+heading*rad, s=v.mountain?clamp((W<600?34:60)/scale,1,300):(mode==='rider'||mode==='chase')?1:clamp((ghost?86:65)/scale,1.15,ghost?4.7:8);
  const slope=v.mountain?0:ghost?-.13:(gps(Math.min(11.76,phase*11.76+.3))[2]-gps(Math.max(0,phase*11.76-.3))[2])/
  (gps(Math.min(11.76,phase*11.76+.3))[0]-gps(Math.max(0,phase*11.76-.3))[0]);
  const grade=Math.atan(clamp(slope,-.32,0));
