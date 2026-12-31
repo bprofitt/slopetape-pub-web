@@ -7,9 +7,9 @@
       if (button.getAttribute('aria-pressed') === 'true') return;
       buttons.forEach(b => b.setAttribute('aria-pressed', b === button));
       player.title = index ? 'Turns 53 and 55 with simulated rear foot' : '3D Mountain Replay on the Sutten descent';
-      player.src = index ? 'mountain/compare.html' : 'mountain/run.html';
+      player.src = index ? 'mountain/compare.html?v=edges1' : 'mountain/run.html';
       id('provenance').textContent = index ? 'Recorded front · Simulated rear · Estimated lean' : 'Spitzingsee · Real terrain · Simulated ride';
-      id('guide').textContent = index ? 'Choose a peak, then press Play. Drag to rotate in Follow or choose Overlay to see both turns. The plane estimates board tilt from boot lean.' : 'Press Play, then choose Follow to ride with the snowboarder. Drag to rotate or pinch to zoom.';
+      id('guide').textContent = index ? 'Choose a peak, then press Play. Drag to rotate in Follow or choose Overlay to see both turns. The ribbon traces the tilted board plane behind you. Teal suggests heel, pink suggests toe and white marks a transition or uncertainty.' : 'Press Play, then choose Follow to ride with the snowboarder. Drag to rotate or pinch to zoom.';
     };
   });
   document.querySelectorAll('a[href="#mountain"], [data-ski-target="mountain"]').forEach(link => {

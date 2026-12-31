@@ -1,18 +1,22 @@
 // The landing page already supplies these links for embedded players.
 if (window.frameElement?.id === 'player') document.querySelector('footer').hidden = true;
-function rider(v){
- let f=local(v),[x,y,z]=v.pos(f),{roll,heading,instruments}=pose(v);
- const rad=pi/180,r=roll*rad;
- let a=ghost?0:Math.atan2(gps(.01)[1]-gps(0)[1],gps(.01)[0]-gps(0)[0]);
- const t=a+heading*rad, s=v.mountain?clamp((W<600?34:60)/scale,1,300):(mode==='rider'||mode==='chase')?1:clamp((ghost?86:65)/scale,1.15,ghost?4.7:8);
- const slope=v.mountain?0:ghost?-.13:(gps(Math.min(11.76,phase*11.76+.3))[2]-gps(Math.max(0,phase*11.76-.3))[2])/
- (gps(Math.min(11.76,phase*11.76+.3))[0]-gps(Math.max(0,phase*11.76-.3))[0]);
- const grade=Math.atan(clamp(slope,-.32,0));
- const surface=(i,j,h)=>[x+s*(i*cos(grade)-h*sin(grade)),y+s*j,z+s*(h*cos(grade)+i*sin(grade)+(v.mountain?i*v.dx+j*v.dy:0))];
+// Board local axes: nose +i, rider's left +j, up +l. Positive roll lifts +j.
+function deckFrame(position,t,r,grade,s,dx=0,dy=0){
+ const [x,y,z]=position;
+ const surface=(i,j,h)=>[x+s*(i*cos(grade)-h*sin(grade)),y+s*j,z+s*(h*cos(grade)+i*sin(grade)+i*dx+j*dy)];
  function P([i,j,l]){
   const b=j*cos(r)-l*sin(r),c=j*sin(r)+l*cos(r)+.15*Math.abs(sin(r))+.02;
   return surface(i*cos(t)-b*sin(t),i*sin(t)+b*cos(t),c)
  }
+ return {P,surface};
+}
+function rider(v){
+ const f=local(v),position=v.pos(f),[x,y,z]=position;
+ const {roll,heading,instruments,grade}=pose(v);
+ const rad=pi/180;
+ const {P,surface}=v.mountain
+  ?deckFrame(position,heading*rad,roll*rad,0,clamp((W<600?34:60)/scale,1,300),v.dx,v.dy)
+  :deckFrame(position,heading*rad,roll*rad,grade,displaySize());
  const shade=(c,k)=>'#'+[1,3,5].map(i=>clamp(Math.round(parseInt(c.slice(i,i+2),16)*k),0,255).toString(16).padStart(2,'0')).join('');
  const faces=[];
  function face(points,c){

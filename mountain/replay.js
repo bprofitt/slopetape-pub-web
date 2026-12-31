@@ -25,7 +25,13 @@ function signals(v,f){
  const index=f*v.yaw.length, lag=lagSamples[v.n];
  const rear=lag===undefined || index+1e-8<lag ? null : Math.abs(sample(v.yaw,index-lag));
  const lean=sample(leanSeries,25*v.start+index);
- return {front:v.rate(f),rear,lean,color:lean>7?'#13ebc9':lean< -7?'#ff3898':'#f6fbff'};
+ // Forward regular stance: the left rail is the heel edge. Require both
+ // the broad GPS bend and the observed lean polarity to support the label.
+ const t=v.start+v.duration*f;
+ const bend=course(t+.4)-course(t-.4);
+ const edge=Math.abs(lean)<=7?'Transition':lean>7&&bend>.035?'Heel':lean< -7&&bend<-.035?'Toe':'Uncertain';
+ const color=edge==='Heel'?'#13ebc9':edge==='Toe'?'#ff3898':'#f6fbff';
+ return {front:v.rate(f),rear,lean,edge,color};
 }
 function gps(t){
  let i=clamp(Math.floor((t+.87)/2),0,6),k=(t-track[i][0])/2;
@@ -36,10 +42,15 @@ function gps(t){
   return mix(a,b,k*k*(3-2*k))+k*(1-k)*((1-k)*m-k*n);
  });
 }
+// These eight local fixes run downhill along +X after the coordinate swap.
+function course(t){
+ const p=gps(t-.22),q=gps(t+.22);
+ return Math.atan2(q[1]-p[1],q[0]-p[0]);
+}
 turns.forEach((v,i)=>{
  v.color=['#17e5cb','#ffcf59','#ff61ae'][i];v.ink=['#007869','#ad5900','#c6146c'][i];
  v.peak=Math.max(...v.yaw.map(Math.abs));v.pt=v.yaw.map(Math.abs).indexOf(v.peak)/25;
- const [x,y]=gps(v.start),[u,w]=gps(v.start+.01),a=Math.atan2(w-y,u-x);
+ const [x,y]=gps(v.start),a=course(v.start);
  v.pos=f=>{
   let p=gps(v.start+v.duration*f);
   if(!ghost)return p;
@@ -60,11 +71,10 @@ function camera(){
   let v=ghost?focus:active();
   const f=local(v);
   center=v.pos(f);
-  scale=Math.min(W*.32,H*(mode==='rider'?.33:.26))*zoom;
-  cy=H*(W<=600?.61:.60);
+  scale=Math.min(W*.32,H*(mode==='rider'?.33:.19))*zoom;
+  cy=H*(mode==='chase'?.51:.60);
   if(mode==='chase'){
-   const entry=ghost?0:Math.atan2(gps(.01)[1]-gps(0)[1],gps(.01)[0]-gps(0)[0]);
-   angle=pi/2-entry-pose(v).heading*pi/180+orbitOffset;
+   angle=pi/2-pose(v).heading*pi/180+orbitOffset;
   }
   return
  }
@@ -125,9 +135,9 @@ function scenery(){
 function trail(v){
  let pts=Array.from({length:101},(_,i)=>proj(v.pos(i/100)));
  if(ghost&&v.n===55)g.setLineDash([9,6]);
- poly(pts,'#ffffffea',11);poly(pts,v.ink,7);
+ poly(pts,'#ffffffea',6);poly(pts,'#536886aa',3);
 
- poly(pts,v.color,4);g.setLineDash([]);
+ g.setLineDash([]);
  for(let [t] of track)if(t>v.start&&t<v.start+v.duration){
   let p=proj(v.pos((t-v.start)/v.duration));dot(p,5,v.ink);dot(p,3,'white');
  }
@@ -145,18 +155,57 @@ function peak(v){
  if(Math.abs(local(v)-v.pt/v.duration)<.04){g.strokeStyle=v.ink;g.lineWidth=2;g.beginPath();g.arc(x,y,21,0,2*pi);g.stroke()}
  poly([[x,y],[x,b]],v.ink,1.5);tag(x,b,v.n+'  ·  '+v.pt.toFixed(2)+' s',v.color);
 }
-// Display angles are relative to the boot frame and an arbitrary entry heading.
-const yawHistory=[0];
-for(const turn of turns)for(const y of turn.yaw)yawHistory.push(yawHistory.at(-1)+y/25);
 function sample(a,i){i=clamp(i,0,a.length-1);return mix(a[Math.floor(i)],a[Math.ceil(i)],i%1)}
 let orbitOffset=0;
+function displaySize(){
+ return mode==='chase'||mode==='rider'?1:clamp((ghost?36:28)/scale,1,ghost?3:5);
+}
+// GPS supplies the illustrative travel heading. Yaw rate stays on the gauges.
+// The walking-derived polarity is positive on the regular heelside bends.
+function attitude(v,f,reading){
+ const t=v.start+f*v.duration;
+ const p=gps(t-.2),q=gps(t+.2);
+ const grade=Math.atan(ghost?-.13:clamp((q[2]-p[2])/(q[0]-p[0]),-.32,0));
+ const heading=(course(t)-(ghost?course(v.start):0))*180/pi;
+ return {roll:-reading.lean,heading,grade};
+}
 function pose(v){
- const k=25*(v.start+local(v)*v.duration);
- const reading=signals(v,local(v));
- return {roll:reading.lean,instruments:$('plane').getAttribute('aria-pressed')==='true'?reading:null,heading:sample(yawHistory,k)-sample(yawHistory,ghost?v.start*25:0)};
+ const f=local(v),reading=signals(v,f);
+ return {...attitude(v,f,reading),instruments:$('plane').getAttribute('aria-pressed')==='true'?reading:null};
+}
+// Sweep the plane's transverse centre line through elapsed samples only.
+// Rebuild at every seek so rewinding removes the future, even in Linked.
+function section(v,f){
+ const r=signals(v,f),a=attitude(v,f,r);
+ const {P}=deckFrame(v.pos(f),a.heading*pi/180,a.roll*pi/180,a.grade,displaySize());
+ return {left:P([0,.52,.015]),right:P([0,-.52,.015]),color:r.color,edge:r.edge};
+}
+function ribbon(v){
+ const n=v.yaw.length,end=local(v)*n;
+ if(end<=0)return;
+ const prev=section(v,0);
+ let left=proj(prev.left),right=proj(prev.right);
+ const rails=[[],[]],strips=[];
+ for(let i=1;i<=Math.ceil(end);i++){
+  const next=section(v,Math.min(i,end)/n),l=proj(next.left),r=proj(next.right);
+  const corners=[left,right,r,l];
+  poly(corners,next.color+'a6');
+  poly([...corners,left],next.color+'99',.8);
+  if(i%5===0)poly([l,r],'#11284960',1);
+  rails[0].push(left);rails[1].push(right);
+  strips.push([left,l,right,r,next.color,next.edge]);
+  left=l;right=r;
+ }
+ rails[0].push(left);rails[1].push(right);
+ for(const rail of rails)poly(rail,'#0c2947',3.6);
+ for(const [a,b,c,d,color,edge] of strips){
+  poly([a,b],color,edge==='Heel'?2.8:1.2);
+  poly([c,d],color,edge==='Toe'?2.8:1.2);
+ }
 }
 function readout(v){
- const r=signals(v,local(v)), direction=r.lean>7?'Tilt A':r.lean< -7?'Tilt B':'transition';
+ const r=signals(v,local(v));
+ const direction=r.edge==='Heel'||r.edge==='Toe'?'Likely '+r.edge.toLowerCase()+'side':r.edge;
  $('which').textContent='Turn '+v.n;
  $('lean').style.color=r.color;
  $('lean').textContent=' · Boot lean ≈ '+Math.round(Math.abs(r.lean))+'° · '+direction;
@@ -171,7 +220,10 @@ function draw(){
  camera();scenery();g.save();
  const single=mode==='chase'||mode==='rider';
  if(single){g.beginPath();g.rect(0,H*clamp(.27-.17*pitch,.03,.24)*1.12,W,H);g.clip()}
- (single&&ghost?[focus]:views).forEach(trail);g.restore();if(!single)views.forEach(peak);
+ const visible=single&&ghost?[focus]:views;
+ visible.forEach(trail);
+ if($('ribbon').getAttribute('aria-pressed')==='true')visible.forEach(ribbon);
+ g.restore();if(!single)views.forEach(peak);
  const v=ghost?focus:active();
  (single?[v]:ghost?views:[active()]).forEach(rider);
  readout(v);
@@ -180,7 +232,7 @@ function draw(){
 }
 function setCamera(m){
  $('ghost').setAttribute('aria-pressed',ghost&&m!=='chase'&&m!=='rider');
- mode=m;orbitOffset=.55;angle=m==='rider'?-.54:m==='top'?0:ghost?-.34:-.12;pitch=m==='rider'?.31:m==='top'?pi/2:m==='chase'?.81:.77;zoom=1;
+ mode=m;orbitOffset=.38;angle=m==='rider'?-.54:m==='top'?0:ghost?-.34:-.12;pitch=m==='rider'?.31:m==='top'?pi/2:m==='chase'?.81:.77;zoom=1;
  ['rider','orbit','top','chase'].forEach(id=>$(id).setAttribute('aria-pressed',m===id));draw()
 }
 let raf;function pause(){
@@ -216,7 +268,7 @@ function tick(now){
 }
 $('play').onclick=()=>{if(playing)return pause();if(initial||phase>=1)phase=0;initial=false;playing=true;last=performance.now();$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','Pause');raf=requestAnimationFrame(tick)};
 $('seek').oninput=e=>{pause();initial=false;phase=e.target.value/10000;draw()};
-$('plane').onclick=()=>{$('plane').setAttribute('aria-pressed',$('plane').getAttribute('aria-pressed')!=='true');draw()};
+for(const id of ['plane','ribbon'])$(id).onclick=()=>{$(id).setAttribute('aria-pressed',$(id).getAttribute('aria-pressed')!=='true');draw()};
 $('ghost').onclick=()=>{if(!ghost)setup(true);setCamera('orbit')};$('run').onclick=()=>setup(false);
 for(let id of ['rider','orbit','top','chase','reset'])$(id).onclick=()=>setCamera(id==='reset'?'chase':id);
 function magnify(k){zoom=clamp(zoom*k,.55,4);draw()}

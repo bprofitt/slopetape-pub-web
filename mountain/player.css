@@ -61,3 +61,7 @@ footer{text-align:center;padding:6px}footer a{color:white;padding:5px}
 }
 @media(max-width:335px){.compare #stage .cams button{padding:0 4px}}
 .sim-note{display:block;text-align:center;padding:0 6px 6px;font-size:12px;color:#d4e2f5}
+
+.compare .cams{max-width:calc(100% - 10px)}
+.compare #stage .cams button{padding-inline:clamp(4px,1vw,12px)}
+@media(max-width:340px){.compare #stage .cams button{font-size:11px;padding-inline:3px}}
