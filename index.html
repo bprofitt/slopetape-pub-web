@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10182d">
+  <meta name="description" content="Replay a run in 3D and compare the timing of two turns. Try the examples here. The SlopeTape apps are in an invite-only beta for snowboarders and skiers.">
+  <meta property="og:title" content="SlopeTape — That turn felt right. How do I do it again?">
+  <meta property="og:description" content="Compare two turns at Spitzingsee. Try the 3D replay in your browser. The SlopeTape apps are in an invite-only beta.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://slopetape.com/assets/slopetape-header-art.webp">
+  <meta property="og:image:alt" content="Low-poly snowboard and alpine skis on teal and magenta tape stripes">
+  <title>SlopeTape — Invite-only beta for snowboarders and skiers</title>
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <link rel="stylesheet" href="brand.css">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="assets/field-motion.js"></script>
+  <script defer src="turns.js"></script>
+  <script defer src="review.js"></script>
+  <script defer src="gallery.js"></script>
+  <script defer src="lessons.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="mountain/switch.js"></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="logo" href="#top" aria-label="SlopeTape home"><img src="assets/slopetape-logo-dark.png" alt="" width="934" height="184"></a>
+      <nav aria-label="Main navigation">
+        <a href="#questions">Overview</a>
+        <a href="#mountain">3D replay</a>
+        <a href="#watches">How it works</a>
+        <a href="#roadmap">Roadmap</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="shell hero-layout">
+        <div class="hero-copy">
+          <p class="eyebrow">for snowboarders and skiers</p>
+          <h1 id="hero-title">That turn felt right.<br><em>How do I do it again?</em></h1>
+          <p class="lede">“Other apps show you a route down a mountain. We show you exactly what you did to get down.”</p>
+          <p class="hero-benefit">You took the same bend twice. One turn felt rushed. The other felt effortless. With a <a href="#watches">watch on each boot</a>, you can line them up and see where your timing changed.</p>
+          <div class="actions">
+            <a class="primary" href="#questions">Explore your riding <span aria-hidden="true">↓</span></a>
+            <a class="secondary beta-link" href="#beta">Invite-only beta</a>
+          </div>
+        </div>
+        <figure class="rig" aria-label="Two boot watches, a snowboard and a pair of skis">
+          <img class="gear-art" src="assets/slopetape-header-art.webp" width="1672" height="941" alt="Snowboard and skis on a mountain in the SlopeTape colours" fetchpriority="high">
+          <div class="watches" aria-hidden="true">
+            <div class="watch watch-a"><span class="dial"><i>● REC</i><b>FRONT</b><svg viewBox="0 0 100 24"><path d="M1 15H16L21 8L25 20L30 15H40Q49 -7 54 11T63 17L69 6L74 17L79 14H99"/></svg></span></div>
+            <div class="watch watch-b"><span class="dial"><i>● REC</i><b>REAR</b><svg viewBox="0 0 100 24"><path d="M1 15H30L35 11L39 18L44 15H49Q58 -7 63 12T72 17L78 7L83 15H99"/></svg></span></div>
+          </div>
+          <figcaption class="rig-switch">
+            <span>One on each boot</span>
+            <div role="group" aria-label="Choose your sport for watch positions and questions"><button type="button" aria-pressed="true" id="board-kit">Snowboard</button><button type="button" id="ski-kit" aria-pressed="false">Skis</button></div>
+            <span id="placement" aria-live="polite">Front &amp; rear</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="shell overview" id="questions" aria-labelledby="questions-title-rider">
+      <h2 id="questions-title-rider">What do you want to figure out?</h2>
+      <div class="topics">
+        <details open>
+          <summary>My run</summary>
+          <a href="#runs">Why was my second run quicker?</a>
+          <a href="#demo">Why did one turn feel easier?</a>
+          <a href="#grip" data-topic="grip">Was I carving or skidding?</a>
+        </details>
+        <details open>
+          <summary>My technique</summary>
+          <a href="#timing" data-topic="timing" data-ski-target="ski-timing" data-ski-label="Do my boots roll together?">Did my front foot move first?</a>
+          <a href="#rhythm">Do I rush one side?</a>
+          <a href="#catch" data-ski-target="mountain" data-ski-label="Where did I set up for the bend?">Why did I catch an edge?</a>
+        </details>
+        <details open>
+          <summary>My next run</summary>
+          <a href="#edge" data-topic="edge" data-ski-target="repeat" data-ski-label="Can I repeat my best turn?">Why did my heel edge slip?</a>
+          <a href="#gear" data-ski-target="gear" data-ski-label="What if I tried different skis?">What if I changed my bindings?</a>
+          <a href="#practice">Can I practise this at home?</a>
+        </details>
+      </div>
+    </section>
+    <section class="summit" id="mountain" aria-labelledby="mountain-title">
+      <div class="shell">
+        <div class="summit-intro">
+          <h2 id="mountain-title">Replay your run</h2>
+          <p>Follow a simulated ride down the real piste at Spitzingsee. Then line up two recorded turns on an illustrative slope. Where would you start setting up for the next one?</p>
+        </div>
+        <div class="deck">
+          <div class="deck-head">
+            <div class="deck-tabs" role="group" aria-label="Choose a 3D replay">
+              <button id="mount-view" aria-pressed="true">Full descent</button>
+              <button id="ghost-view" aria-pressed="false">Compare 53 + 55</button>
+            </div>
+            <p id="provenance" aria-live="polite">Spitzingsee · Real terrain · Simulated ride</p>
+          </div>
+          <iframe id="player" src="mountain/run.html" title="3D Mountain Replay on the Sutten descent" allowfullscreen></iframe>
+        </div>
+        <div class="deck-guide"><p id="guide">Press Play, then choose <b>Follow</b> to ride with the snowboarder. Drag to rotate or pinch to zoom.</p>
+          <a href="#demo">Compare these turns</a></div>
+        <details class="credits"><summary>About the replay · DGM1 © Bayerische Vermessungsverwaltung · Map © OpenStreetMap contributors</summary>
+          <p>The pink demo line follows the mapped Sutten-Talabfahrt with simulated turns. The elevation profile comes from the ground model. Blue lines show pistes and dark lines show lifts. The rider and snow are illustrative.</p>
+          <p>Compare 53 + 55 uses an anonymised snowboard recording. The two left turns share a start, heading and scale. The diamonds mark estimated positions at peak front-boot rotation. The board turns with integrated boot rotation. The animation cannot establish body posture or edge angle.</p>
+          <p>Terrain © <a href="https://geodaten.bayern.de/opengeodata/OpenDataDetail.html?pn=dgm1">Bayerische Vermessungsverwaltung, DGM1</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Cropped, averaged to 10 m and shaded. Pistes and lifts © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a href="mountain/trails.json">Adapted map data</a>.</p>
+        </details>
+        <noscript>Enable JavaScript to play the interactive mountain and turn examples.</noscript>
+      </div>
+    </section>
+    <section id="runs" class="shell lesson" aria-labelledby="runs-title">
+      <div>
+        <p class="eyebrow">Run by run · GPS</p>
+        <h2 id="runs-title">How did I finish 20 seconds sooner?</h2>
+        <p>You took the same run twice. Both times you topped out at 45 km/h, yet the second run took 20 seconds less. What changed?</p>
+        <p>Your average went from 30 to 36 km/h. <a href="#mountain">Go back to the bend</a> where you usually slow down. Did you take a straighter line or carry more speed out of the turn?</p>
+      </div>
+      <div class="run-example">
+        <table>
+          <caption>Two runs on the same pitch <span>Simulated GPS</span></caption>
+          <thead><tr><th scope="col">Run summary</th><th scope="col">First</th><th scope="col">Second</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Distance</th><td>1.00 km</td><td>1.00 km</td></tr>
+            <tr><th scope="row">Net drop</th><td>180 m</td><td>180 m</td></tr>
+            <tr class="faster"><th scope="row">Time</th><td>2:00</td><td>1:40</td></tr>
+            <tr class="faster"><th scope="row">Average</th><td>30 km/h</td><td>36 km/h</td></tr>
+            <tr><th scope="row">Maximum</th><td>45 km/h</td><td>45 km/h</td></tr>
+          </tbody>
+        </table>
+        <details><summary>How are runs measured?</summary>
+          <p>Open <b>Terrain → Runs on this track</b> in a saved review with a timed GPX track. Distance follows the horizontal GPS trace. Average speed is distance divided by time. Maximum speed uses a rolling average over at least three seconds.</p>
+          <p>Stops, detected lifts and long gaps split the track. Without elevation, SlopeTape labels a stretch as a track section because it can’t tell which way the slope goes.</p>
+        </details>
+      </div>
+    </section>
+    <section class="shell review" id="demo" aria-labelledby="review-title">
+      <p class="eyebrow">Snowboarding · Recorded at Spitzingsee in December</p>
+      <h2 id="review-title">Why did one turn feel easier?</h2>
+      <p class="story">Think of two turns on the same stretch. One gave you time to breathe. The next left you scrambling. In this recording both left turns took about four seconds. Tap each one to see when the front boot turned fastest.</p>
+      <div class="rider-strip" role="group" aria-label="Compare when the front boot turned fastest. Choose a turn to move both charts.">
+        <div class="phase-key" aria-hidden="true"><span>Entry</span><span>Halfway</span><span>Exit</span></div>
+        <button data-peak="0" aria-pressed="true" aria-controls="overlay"><b>Turn 53</b><span class="stripe"><i></i></span><strong>0.64 s</strong></button>
+        <button data-peak="1" aria-pressed="false" aria-controls="overlay"><b>Turn 55</b><span class="stripe"><i></i></span><strong>3.40 s</strong></button>
+        <p id="rider-finding" aria-live="polite">Turn 53 · There were still 3.60 seconds left after the front boot turned fastest.</p>
+      </div>
+      <div class="next-run" id="repeat">
+        <h3>Can I repeat my best turn?</h3>
+        <p>Mark an exit that felt easy and one that felt rushed. Does the fastest rotation come later on the rushed ones? If it happens at the same point in both, compare the lines you took into the turn.</p>
+        <a href="#mountain" data-replay="ghost-view">Line up turns 53 and 55 in 3D</a>
+      </div>
+      <details class="turn-details"><summary>Follow both turns on the GPS track and motion charts</summary>
+      <div class="tape">
+        <div class="strip">Snowboarding · December 2026 <span>Front boot + GPS</span></div>
+        <div class="turns" role="group" aria-label="Select a detected turn">
+          <button>Compare 53 + 55</button><button>53 · Left</button><button>54 · Right</button><button>55 · Left</button>
+        </div>
+        <div id="overlay">
+
+          <div class="keys"><span>53 · 4.24 s</span><span>55 · 4.08 s</span></div>
+          <div class="twin">
+            <div><h3>GPS tracks <small>Same start and entry direction</small></h3>
+            <canvas id="paths" role="img" aria-label="Two left turns aligned at entry on the same distance scale. The peak for 53 is on the entry segment. The peak for 55 is near the exit."></canvas></div>
+            <div><h3>Front boot rotation <small>Degrees per second</small></h3>
+          <canvas id="both" role="img" aria-label="Turn 53 peaks at 58.8 degrees per second, 15% through the turn. Turn 55 peaks at 40.6 degrees per second, 83% through."></canvas></div></div>
+          <div class="controls"><label for="phaseSeek">Turn progress</label><input id="phaseSeek" type="range" min="0" max="100" step="0.1" value="15.1"><span id="percent"></span></div>
+          <div class="peaks"><button id="firstPeak">53 · Early peak</button><button id="lastPeak">55 · Late peak</button></div>
+          <p id="reading" aria-live="polite"></p>
+          <p class="source">Diamonds mark peak boot rotation. Move the slider to follow both turns at the same percentage of their duration. White dots are GPS fixes recorded two seconds apart. The lines join those fixes at a common scale. Peak positions are estimates because the watch and GPS clocks may differ.</p>
+        </div>
+        <div id="single" hidden>
+        <div class="replay">
+          <div class="plots">
+            <h3>GPS track <small>Travel from left to right</small></h3>
+            <canvas id="route" role="img" aria-label="Three linked turns on a GPS track, with the selected section highlighted"></canvas>
+            <h3>Boot rotation <small>°/s · magnitude of yaw rate</small></h3>
+            <canvas id="rate" role="img" aria-describedby="finding"></canvas>
+            <div class="controls"><button id="play">Replay</button><input id="seek" aria-label="Time in selected turn" type="range" min="0" step="0.01"><span id="time"></span></div>
+          </div>
+          <div class="numbers">
+            <h3 id="focus"></h3>
+            <dl><div><dt>Duration</dt><dd id="duration"></dd></div><div><dt>Peak rotation</dt><dd id="peak"></dd></div><div><dt>Time to peak</dt><dd id="phase"></dd></div></dl>
+            <p id="finding" aria-live="polite"></p>
+            <button id="jump">Jump to peak</button>
+          </div>
+        </div>
+        <p class="source">Three automatically detected turns from one snowboard session. GPS dots are two seconds apart. The marker interpolates between them. Watch and GPS timing is approximate.</p></div>
+      </div>
+      </details>
+      <p class="clock-note">One front boot, two left turns. The markers show the fastest rotation, which can come well after the first movement. The turn boundaries are estimates.</p>
+      <details class="technical-details" id="ski-timing"><summary>On skis, do my boots roll together?</summary>
+        <p>Think of a right turn where you felt one ski hesitate. With a watch on each boot you can line up the two movements. Look at when each boot rolled fastest.</p>
+        <figure class="rider-strip ski-peaks">
+          <figcaption>One right turn · 2 seconds · Simulated example</figcaption>
+          <div class="phase-key" aria-hidden="true"><span>Entry</span><span>Halfway</span><span>Exit</span></div>
+          <div class="ski-peak"><b>Left boot</b><span class="stripe"><i></i></span><strong>0.80 s</strong></div>
+          <div class="ski-peak"><b>Right boot</b><span class="stripe"><i></i></span><strong>1.10 s</strong></div>
+        </figure>
+        <p>The right boot peaked 0.30 seconds later. It might still have started moving at the same time. Compare a right turn that felt smooth. Does the gap get smaller? Then check a left turn. Does the delay switch feet?</p>
+      </details>
+      <details class="technical-details"><summary>See the sensor readings from another 30 seconds of riding</summary>
+      <section id="raw" class="analysis-panel" aria-labelledby="analysis-heading">
+        <div class="panel-top">
+          <h2 id="analysis-heading">One watch, two signals</h2>
+          <p>Real snowboard field recording · December 2026</p>
+        </div>
+        <div class="switcher" role="group" aria-label="Sensor channel">
+          <button type="button" class="sport-choice active" data-channel="gyro" aria-pressed="true">Rotation</button>
+          <button type="button" class="sport-choice" data-channel="accel" aria-pressed="false">Acceleration</button>
+        </div>
+        <div class="plot-head">
+          <h3 id="chart-title">Angular speed (rad/s)</h3>
+          <span class="chart-meta" id="chart-meta">30 s · ~100 Hz source</span>
+        </div>
+        <canvas id="motion-chart" role="img" aria-label="Measured angular speed from a field recording, 30 seconds; 100 millisecond mean sensor magnitude.">Actual measured motion sensor data from a snowboard field recording.</canvas>
+        <p id="sport-note" class="sport-note" aria-live="polite">A single boot-mounted wearable, showing rotation through 30 seconds of recorded motion.</p>
+        <noscript><p class="sport-note">Enable JavaScript to switch between the two recorded sensor channels.</p></noscript>
+        <p class="chart-caption">Measured motion magnitudes averaged over 100 ms. SlopeTape selected this segment automatically. A single sensor cannot measure edge pressure or compare both feet.</p>
+      </section>
+      </details>
+    </section>
+    <section id="rhythm" class="shell lesson" aria-labelledby="rh-title">
+      <div>
+        <p class="eyebrow">Rhythm · Snowboard recording at Spitzingsee</p>
+        <h2 id="rh-title">Do I rush one side?</h2>
+        <p>Do your left turns feel easy on skis, but your rights feel cut short? Or do you spend longer on your toes than on your heels?</p>
+        <p>Press <b>Play both</b>. In this recording the right turn starts <strong>0.32 s later</strong> and ends <strong>0.16 s earlier</strong> than the evenly spaced example. That’s <strong>0.48 s less</strong> on the right.</p>
+        <p>Look for the same pattern on another stretch. If it only happens in one bend, the shape of the piste might explain it.</p>
+        <a href="#apps" data-topic="rhythm">See how to spot a change in a run</a>
+      </div>
+      <div class="tutor" id="tempo-demo">
+        <div class="lesson-label"><b>Two rhythms, one clock</b><span>11.76 s each</span></div>
+        <div class="beat-key" id="recorded-label">Recorded run</div>
+        <div id="beat-tracks">
+          <div id="beat-strip" role="group" aria-labelledby="recorded-label"></div>
+          <div id="even-strip" role="group" aria-labelledby="even-label"></div>
+        </div>
+        <div class="beat-key" id="even-label">Even spacing · example</div>
+        <div class="playrow"><button id="beat-play" type="button">Play both</button><button id="beat-restart" type="button">Start over</button><span id="beat-time" aria-hidden="true">0.00 s</span></div>
+        <p id="beat-readout" role="status" aria-atomic="true"></p>
+        <small>Tap any turn to pause at its start. The lower row divides the same 11.76 seconds evenly. Your line sets the pace.</small>
+      </div>
+    </section>
+    <section id="catch" class="shell lesson" aria-labelledby="catch-title">
+      <div>
+        <p class="eyebrow">Catching an edge · Illustrated example</p>
+        <h2 id="catch-title">Why did I catch an edge?</h2>
+        <p>You’re still sliding towards your toes. Your front foot holds the heel edge, but your back leg rolls forward. Could that twist the tail far enough to catch the downhill edge?</p>
+        <p>Drag the slider and watch the gap under your back toes. Now try <b>Move together</b>. When does the tail come down?</p>
+        <p>On your own run, compare the moments before the jolt with a clean turn. The watches can show your boots rolling in opposite directions. The twist and snow contact here are illustrated possibilities.</p>
+        <a href="#apps" data-topic="catch">See what the two watches can show</a>
+      </div>
+      <div class="tutor" id="edge-demo">
+        <div class="lesson-label"><b>Heel to toe</b><span>Illustration · no ride data</span></div>
+        <div class="mode-pick" role="group" aria-label="Compare edge changes">
+          <button type="button" id="tail-early" aria-pressed="true">Rear moves early</button><button type="button" id="move-together" aria-pressed="false">Move together</button>
+        </div>
+        <svg id="edge-view" viewBox="0 0 600 480" role="img" aria-labelledby="edge-desc">
+          <title id="edge-desc">Front boot still on the heel edge, rear boot tipping onto the toes.</title>
+          <defs>
+            <pattern id="cord" width="13" height="14" patternUnits="userSpaceOnUse" patternTransform="skewX(-35)"><path d="M1 0V14" stroke="#7993bc" stroke-width="2"/></pattern>
+            <g id="binding">
+              <path d="M-78 -17L-76 -97L-61 -90L-47 -29L47 -29L62 -17Z" fill="#121d35" stroke="#a9bbdd" stroke-width="3"/>
+              <path d="M-64 -101L-4 -99L10 -57L31 -45L55 -39Q70 -35 67 -19L-65 -18L-58 -52Z" fill="#263e61" stroke="#e5edf9" stroke-width="3"/>
+              <path d="M-61 -94L-39 -92L-33 -54L-45 -34L-65 -32L-58 -54Z" fill="#13243d"/>
+              <path d="M-39 -85H-5M-34 -73H-1M-29 -61H2" stroke="#a6bee2" stroke-width="4"/>
+              <path d="M-62 -54L-13 -68L-4 -48L-52 -37Z M16 -47L35 -43L27 -16H9Z" fill="currentColor" stroke="#0f1930" stroke-width="2"/>
+              <path d="M-68 -22H70L64 -12H-67Z" fill="#8298bf"/>
+              <rect x="-89" y="-13" width="178" height="13" rx="4" fill="currentColor" stroke="#0b1325" stroke-width="2"/>
+              <circle cx="-85" cy="-4" r="4" fill="white"/><circle cx="85" cy="-4" r="4" fill="white"/>
+            </g>
+          </defs>
+          <path d="M0 249H600V280H0Z" fill="#d0def5"/><path d="M0 249H600V280H0Z" fill="url(#cord)"/>
+          <path d="M0 249H600" stroke="white" stroke-width="4"/>
+          <path d="M300 43V238" stroke="#415373" stroke-dasharray="4 5"/>
+          <g class="boot-front"><path id="front-shin" fill="#3d5979"/><g id="front-foot"><use href="#binding"/></g><circle id="front-watch" r="13" fill="#0b1325" stroke="currentColor" stroke-width="5"/></g>
+          <g class="boot-rear"><path id="rear-shin" fill="#3d5979"/><g id="rear-foot"><use href="#binding"/></g><circle id="rear-watch" r="13" fill="#0b1325" stroke="currentColor" stroke-width="5"/></g>
+          <g fill="#eaf1ff" text-anchor="middle" font-size="21" font-weight="700">
+            <text id="front-label" x="150" y="27">Front · heel</text><text id="rear-label" x="450" y="27">Rear · toe</text>
+            <text x="300" y="315" id="travel">Slide towards toes →</text>
+          </g>
+          <circle id="contact" cx="530" cy="248" r="13" stroke="#ffba58" stroke-width="5" fill="#ffba5840"/>
+          <g stroke-linejoin="round" stroke-linecap="round">
+            <path d="M75 366H525Q594 366 550 415H50Q6 366 75 366Z" fill="#334365"/>
+            <path id="deck" fill="#495e86" stroke="#f0f4ff" stroke-width="3"/>
+            <path id="stripe-front" stroke="#31e6cf" stroke-width="34" stroke-linecap="butt"/>
+            <path id="stripe-rear" stroke="#ff6cc0" stroke-width="34" stroke-linecap="butt"/>
+            <path id="heel-rail" fill="none" stroke="#e1edff" stroke-width="5"/>
+            <path id="toe-rail" fill="none" stroke="#e1edff" stroke-width="5"/>
+          </g>
+          <g text-anchor="middle" font-weight="700" font-size="21">
+            <text x="150" y="458" fill="#31e6cf">Nose</text>
+            <text x="450" y="458" fill="#ff6cc0">Tail</text>
+          </g>
+        </svg>
+        <div class="playrow"><button id="edge-play" type="button">Replay</button><label for="edge-progress">Change</label><input id="edge-progress" type="range" min="0" max="100" step="1" value="52"></div>
+        <p id="edge-readout" aria-live="polite"></p>
+        <small>The upper drawing shows a slice through each binding, toes to the right. Below, watch the board twist from the heel side. Amber marks possible early contact.</small>
+      </div>
+    </section>
+    <section id="apps" class="shell" aria-labelledby="appsTitle">
+      <span class="topic-anchor" id="timing"></span><span class="topic-anchor" id="grip"></span><span class="topic-anchor" id="angle"></span><span class="topic-anchor" id="edge"></span>
+      <p class="eyebrow">Inside SlopeTape · Snowboard examples</p>
+      <h2 id="appsTitle">What can I see in my own turns?</h2>
+      <noscript>
+        <p>Open a simulated example from the Linux app.
+          <a href="screens/review-timing.png">Foot timing</a> ·
+          <a href="screens/review-edge.png">Heel turns</a> ·
+          <a href="screens/review-angle.png">Board angle</a> ·
+          <a href="screens/review-grip.png">Grip</a> ·
+          <a href="screens/review-catch.png">Edge catch</a> ·
+          <a href="screens/review-rhythm.png">Rhythm</a>
+        </p>
+      </noscript>
+      <div class="gallery-menu" role="group" aria-label="Choose a riding question">
+        <button data-view="timing">Which foot led?</button>
+        <button data-view="edge">Heel turns</button>
+        <button data-view="angle">Board angle</button>
+        <button data-view="grip">Lost grip</button>
+        <button data-view="catch">Caught an edge</button>
+        <button data-view="rhythm">Felt rushed</button>
+      </div>
+      <div class="showcase">
+        <div aria-live="polite"><h3></h3><p id="caption"></p><a id="compareLink" href="#demo">Try the recorded comparison</a></div>
+        <div class="captures"></div>
+      </div>
+      <small>Actual Linux desktop review panels, captured with simulated sessions. The board angle example uses a separate generated exercise. Select a screen to enlarge it.</small>
+      <dialog aria-label="Expanded app screenshot"><div><a target="_blank" rel="noopener">Full resolution</a><button autofocus>Close</button></div><img alt=""></dialog>
+    </section>
+    <section class="shell lesson" id="gear" aria-labelledby="gear-title">
+      <div>
+        <p class="eyebrow">Compare your gear · Equipment A/B</p>
+        <h2 id="gear-title">What if I changed my bindings?</h2>
+        <p>You’ve tried a friend’s bindings. Your heel turns feel quicker. Would you still feel the difference if you switched back after lunch?</p>
+        <p>Change one thing. Take the same line at a similar pace, then switch back for a third run. Does the difference follow your gear?</p>
+        <p>In <strong>Rider profile</strong>, save your height and usual setup for each sport. Name your board or skis, bindings and boots so you’ll remember what you rode.</p>
+        <details class="gear-help">
+          <summary>How do I compare my own setups?</summary>
+          <p>Open <b>Equipment profiles</b> while setting up a local analysis. Name each setup and include make, model, size and settings. Select the one you rode for each recording. Confirm both setups and use the same method to label your turns.</p>
+          <figure class="stance-plan">
+            <svg viewBox="0 0 480 143" role="img" aria-labelledby="plan-title">
+              <title id="plan-title">Example snowboard viewed from above, nose to the left. Regular stance, 56 centimetres between centres. Front binding plus 15 degrees, rear minus 9 degrees.</title>
+              <defs>
+                <g id="disc">
+                  <circle r="23" fill="#121d35" stroke="currentColor" stroke-width="2"/>
+                  <rect x="-15" y="-35" width="30" height="70" rx="11" fill="currentColor" stroke="#10182d" stroke-width="2"/>
+                  <path d="M-12 -17H12 M-12 15H12 M0 -32V31" stroke="#10182d" stroke-width="3"/>
+                  <path d="M-5 -23L0 -29L5 -23" stroke="#10182d" stroke-width="3" fill="none"/>
+                  <circle r="5" fill="#10182d" stroke="white" stroke-width="2"/>
+                </g>
+              </defs>
+              <path d="M15 74Q15 31 63 31C166 37 318 37 418 31Q465 31 465 74Q465 115 418 113C312 106 174 106 62 113Q15 115 15 74" fill="#1e3150" stroke="#10182d" stroke-width="3"/>
+              <path d="M30 74H450" stroke="#a3bad7" stroke-width="1.5" stroke-dasharray="4 4"/>
+              <path d="M158 32V16H322V32" stroke="#405074" stroke-width="2" fill="none"/>
+              <rect x="203" y="2" width="74" height="26" fill="#f4f7ff"/>
+              <use href="#disc" transform="translate(158 74) rotate(-15)" color="#31e6cf"/>
+              <use href="#disc" transform="translate(322 74) rotate(9)" color="#ff6cc0"/>
+              <g font-size="18" font-weight="700" fill="#10182d" text-anchor="middle">
+                <text x="240" y="22">56 cm</text>
+                <text x="158" y="135">Front +15°</text>
+                <text x="322" y="135">Rear −9°</text>
+                <text x="71" y="65" fill="#f4f7ff">Nose</text>
+                <text x="408" y="65" fill="#f4f7ff">Tail</text>
+              </g>
+            </svg>
+            <figcaption>Measure between the binding centres and note both rotations. This example shows a regular stance.</figcaption>
+          </figure>
+          <p><b>Linux</b> · Sessions → Open coaching library</p>
+          <p><b>Android</b> · Sessions → Analyze local recordings → Open local evidence library</p>
+          <p>Select the first session, choose <b>Compare selected session</b>, set the mode to <b>Equipment A/B</b> and pick session B. Choose <b>Compare matched turns</b> to see the results in <b>Progress</b>.</p>
+          <p>Each summary needs at least three matched turn pairs in that group. For a repeat with unchanged gear, choose <b>Same setup progression</b>.</p>
+        </details>
+      </div>
+      <div class="gear-trial">
+        <div class="lesson-label"><b>Two setups</b><span>Simulated sessions</span></div>
+        <fieldset>
+          <legend>What would you swap?</legend>
+          <input type="radio" name="swap" id="swap-bindings" checked><label for="swap-bindings">Bindings</label>
+          <input type="radio" name="swap" id="swap-board"><label for="swap-board">Board</label>
+          <input type="radio" name="swap" id="swap-boots"><label for="swap-boots">Boots</label>
+          <input type="radio" name="swap" id="swap-skis"><label for="swap-skis">Skis</label>
+          <div class="swap-notes" aria-live="polite">
+            <p class="with-bindings">Same board, boots and stance. Do your heel turns feel quicker on different bindings?</p>
+            <p class="with-board">Same boots, bindings and stance. Do you finish your heel turns sooner on the other board?</p>
+            <p class="with-boots">Same board, bindings and stance. With different boots, do your heel turns still feel rushed?</p>
+            <p class="with-skis">Same boots and bindings. Does your usual rhythm on left turns change on a different pair of skis?</p>
+            <div class="profile-sample">
+              <div class="profile-head"><b>Saved equipment</b><span>Example names</span></div>
+              <dl class="board-list">
+                <dt>Board</dt><dd>Ridge 159W<span class="swap-board"> → Vale 160W</span></dd>
+                <dt>Bindings</dt><dd>Latch L<span class="swap-bindings"> → Pivot L</span></dd>
+                <dt>Boots</dt><dd>Echo 44<span class="swap-boots"> → Loop 44</span></dd>
+                <dt>Stance</dt><dd>Regular · 56 cm</dd>
+                <dt>Rotation</dt><dd>Front +15° · Rear −9°</dd>
+              </dl>
+              <dl class="ski-list">
+                <dt>Skis</dt><dd>Peak 170<span> → Arc 172</span></dd>
+                <dt>Bindings</dt><dd>Glide 12</dd>
+                <dt>Boots</dt><dd>Summit 27.5</dd>
+              </dl>
+            </div>
+            <small>Median duration · <span class="with-board-sport">5 matched heel turns</span><span class="with-skis">5 matched left turns</span> per setup</small>
+          </div>
+        </fieldset>
+        <div class="gear-row"><b>A · Original</b><span aria-hidden="true"></span><strong>2.00 s</strong></div>
+        <div class="gear-row changed"><b>B · Swap</b><span aria-hidden="true"></span><strong>1.80 s</strong></div>
+        <p>Your turns are 0.20 s shorter with setup B. Ready to buy?</p>
+        <details>
+          <summary>Try your original setup again</summary>
+          <div class="gear-row repeat"><b>A · Repeat</b><span aria-hidden="true"></span><strong>1.80 s</strong></div>
+          <p>You got the same time with your original gear. In this example both later runs had their turn ends marked 0.20 s earlier. Check the labels before you give the new kit the credit.</p>
+        </details>
+        <small>All four examples use the same simulated timing. No equipment was tested on snow.</small>
+      </div>
+    </section>
+    <section id="practice" class="practice" aria-labelledby="practice-title">
+      <div class="shell practice-layout">
+        <div>
+          <p class="eyebrow">Desktop only · Experimental</p>
+          <h2 id="practice-title">Can I practise this at home?</h2>
+          <p>Want another go at that turn without another lift ride? Try the same pitch twice on your laptop.</p>
+          <p>In <b>Game mode</b>, roll both watches together. On the next pass, let one foot lead by a beat. What changed in your tracks? You can try it with the keyboard too.</p>
+          <p>The board and snow are simulated. Take one idea back to the piste and see if you can feel it there.</p>
+        </div>
+        <figure>
+          <video controls playsinline preload="none" width="864" height="486" poster="assets/freestyle.webp" aria-label="Desktop practice demo with a snowboarder carving, jumping and landing on simulated terrain" aria-describedby="clip-caption">
+            <source src="assets/freestyle.mp4" type="video/mp4">
+            <a href="assets/freestyle.mp4">Watch the practice clip</a>
+          </video>
+          <figcaption id="clip-caption">Silent clip from the Linux desktop renderer. Scripted inputs drive the rider on simulated snow. Speed and weight shift are simulated.</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="shell kit-story" id="watches" aria-labelledby="watches-heading">
+      <div>
+        <p class="eyebrow">How it works</p>
+        <h2 id="watches-heading">Can I use a watch I already own?</h2>
+      </div>
+      <div>
+        <p>That older Wear OS watch in your drawer could be your first sensor. With a <a href="#beta">beta invitation</a>, you can install the SlopeTape recorder, strap the watch to a boot and leave your phone behind if you like.</p>
+        <p>With one watch on each boot, you can compare <b>front and rear</b> on a snowboard or <b>left and right</b> on skis. A third, optional watch lets you explore when your upper body joins in.</p>
+        <details><summary>Which watches work, and how many do I need?</summary>
+          <p><b>One watch</b> gives you the rhythm of the run and the movement of that boot. The <a href="#demo">Spitzingsee comparison</a> uses one front boot.</p>
+          <p><b>Two watches</b> let you line up both legs. On a snowboard, compare front and rear through an edge change. On skis, watch the left and right boots exchange roles as you link turns.</p>
+          <p><b>A third watch</b> on the torso adds an experimental upper-body trace. Did your upper body move at the same moment as your feet? It takes three aligned recordings to explore that. Exact shoulder position and posture are still unknown.</p>
+          <p>Look for a compatible Wear OS watch. We’ve tested recording on a Pixel Watch and Galaxy Watch4 models. Support depends on the device and these are still development builds.</p>
+        </details>
+        <details><summary>Why I built SlopeTape</summary>
+          <p>Most days I ride without anyone filming. I’d get to the lift knowing one turn felt right and have no way to look back. So I strapped an old Pixel Watch to my front boot. When I felt the tail slip, I wanted to know what my back leg had done too. That’s how I ended up with two Galaxy Watch4s.</p>
+          <p>The recorder aims for about 100 readings a second from each motion sensor. The timing examples here come from my December ride at Spitzingsee.</p>
+        </details>
+        <details id="how"><summary>How do I record my first run?</summary>
+          <p><b>Before you drop in</b> · Pick one question. In the SlopeTape recorder, choose front and rear for a snowboard or left and right for skis. Tap <b>Record</b> on each watch, ride, then <b>Save</b>. With a GPX track alone you can still explore your line.</p>
+          <p><b>On the lift</b> · Remember the turn by the bend, the lift tower or the change in pitch. After transferring your run, open the replay on Android. Add a note about what you meant to do and how it felt.</p>
+          <p><b>Back on the same pitch</b> · Choose the turn you’d like to repeat. Ride that section again with one idea in mind, then compare it with your reference. Did the change show up more than once?</p>
+        </details>
+      </div>
+    </section>
+    <section id="roadmap" class="shell content-section" aria-labelledby="roadmap-title">
+      <div>
+        <p class="eyebrow">Roadmap</p>
+        <h2 id="roadmap-title">What can I try, and what’s next?</h2>
+        <div id="beta">
+          <h3>Invite-only beta</h3>
+          <p>We’re inviting snowboarders and skiers personally for this first round. Anyone can <a href="#mountain">try the 3D replay</a> and <a href="#demo">compare two turns</a> here. No account or watch needed.</p>
+          <details>
+            <summary>Already have an invitation?</summary>
+            <p>Use the installation instructions from the person who invited you. Then <a href="#how">record your first run</a>. Pick one turn you remember well. Did the replay help you understand what you felt?</p>
+            <p>When you reply, tell us what you’d try on your next run and what still feels unclear. You can keep your recordings on your own devices.</p>
+          </details>
+        </div>
+        <div id="open"><h3>Community Edition</h3>
+          <p id="progress">We plan to make local recording, replay, comparisons and export free and open source. The apps are currently shared by personal invitation only.</p>
+        </div>
+      </div>
+      <ol class="release-path">
+        <li>
+          <span>In the beta</span>
+          <h3>Wear OS, Android and Linux</h3>
+          <p>Record on your watch. On your phone or laptop, compare <a href="#runs">individual runs</a>, check your <a href="#rhythm">rhythm</a> and see <a href="#gear">what changed in your setup</a>.</p>
+        </li>
+        <li>
+          <span>Next on snow</span>
+          <h3>How far did I tip the board?</h3>
+          <p>Try estimating your board tilt while stationary. Measuring it through a turn needs checks against a sensor directly on the board.</p>
+        </li>
+        <li>
+          <span>Planned</span>
+          <h3>iOS app for iPhone</h3>
+          <p>Review your run on the lift, replay a turn in 3D and compare it with another run on your iPhone. The native app still needs Mac and iPhone testing. There’s no release date yet.</p>
+        </li>
+        <li>
+          <span>Experimental</span>
+          <h3>Upper-body timing and desktop practice</h3>
+          <p>Explore when your torso moves relative to both boots with a third watch. At home, <a href="#practice">rehearse a change on the desktop</a> and see whether it shows up in your next recording.</p>
+        </li>
+      </ol>
+    </section>
+    <section id="faq" class="shell content-section" aria-labelledby="questions-title">
+      <div><h2 id="questions-title">Good to know</h2><a href="#roadmap">See the roadmap</a></div>
+      <div class="section-body questions">
+        <details><summary>Can I join the beta?</summary><p>We’re sending <a href="#beta">personal invitations</a> only. There’s no public sign-up or app download. You can still <a href="#rhythm">try the rhythm comparison</a> right here.</p></details>
+        <details><summary>Which devices can I use?</summary><p>Watch testing has focused on Samsung Galaxy Watch4 models. The review runs on Android and Linux. The screens here are from Linux. Interactive practice is desktop only. Phones focus on recorded replay and review. The <a href="#roadmap">iOS app is planned</a>. We’ll publish a supported-device list with the release.</p></details>
+        <details><summary>What can the watches actually measure?</summary><p>They record rotation and acceleration. With motion analysis enabled, SlopeTape can estimate turn timing, heel or toe on a snowboard, or left and right turns on skis. A short, calibrated stationary exercise can estimate board tilt. A moving descent still needs a reliable reference to the snow. Grip, pressure and fall causes remain open questions.</p></details>
+        <details><summary>Do I need GPS or a phone on the slope?</summary><p>The watch can record motion on its own. GPS is optional and requires your permission. Use a GPX file to review the route. Standard watch transfers leave GPS on the watch. Adding watch GPS or motion to Mountain Replay requires a separate opt-in.</p></details>
+        <details><summary>Is this a real run?</summary><p>The full descent is a simulated ride on real Bavarian terrain. Choose Compare 53 + 55 to see an actual recording from one front boot, paired with GPS. The two examples are separate.</p></details>
+        <details><summary>How do I keep my recordings private?</summary><p>Record, transfer and review locally. You choose whether to export. Check the contents before sharing a file, especially if it includes a route or timestamps.</p></details>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="shell footer-inner">
+      <a href="#top" class="logo"><img src="assets/slopetape-logo-dark.png" alt="SlopeTape" width="934" height="184"></a>
+      <p>Made with love in Munich <span aria-hidden="true" class="heart">♥</span><br>slopetape.com</p>
+      <div class="legal-links" lang="de"><a href="rechtliches.html#impressum">Impressum</a><a href="rechtliches.html#datenschutz">Datenschutz</a></div>
+      <a href="#questions" class="back-top">Back to overview ↑</a>
+    </div>
+  </footer>
+</body>
+</html>

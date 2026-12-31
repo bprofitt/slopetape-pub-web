@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Real turns 53 and 55 on an illustrative slope · SlopeTape</title>
+<link rel="stylesheet" href="../brand.css"><link rel="stylesheet" href="player.css">
+<div id="stage">
+<canvas tabindex="0" aria-label="Real turns 53 and 55 on an illustrative slope. Drag or use arrow keys to rotate."></canvas>
+<div class="cams"><button id="orbit">Orbit</button><button id="top">Overhead</button><button id="chase">Chase</button><button id="rider">Rider</button></div>
+<div class="choice"><button id="ghost">53 vs 55</button><button id="run">Linked turns</button></div><div id="rows"></div>
+<div class="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset camera">↺</button></div>
+</div>
+<div class="transport"><button id="play" aria-label="Play" >▶</button>
+<output id="time" aria-live="off">00:00</output>
+<div class="rail"><svg viewBox="0 0 1000 50" preserveAspectRatio="none" aria-hidden="true"></svg>
+<input type="range" min="0" max="10000" step="1" id="seek" aria-label="Replay position"></div>
+<select id="speed" aria-label="Playback speed"><option value="0.25">0.25×</option><option value="0.5" selected>0.5×</option><option value="1">1×</option><option value="2">2×</option></select></div>
+<footer lang="de"><a target="_top" href="../rechtliches.html#impressum">Impressum</a> · <a target="_top" href="../rechtliches.html#datenschutz">Datenschutz</a></footer>
+<script src="model.js"></script><script src="../turns.js"></script><script src="replay.js"></script></html>
