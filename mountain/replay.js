@@ -92,7 +92,29 @@ function course(t){
  const p=gps(t-.22),q=gps(t+.22);
  return Math.atan2(q[1]-p[1],q[0]-p[0]);
 }
+// Use only the original GPS chords for the independent comparator. The
+// motion-assisted path already contains gyro data and would mix the inputs.
+const chords=track.slice(1).map(([time,y,x],i)=>{
+ const [t,u,w]=track[i];
+ return {mid:(t+time)/2,angle:Math.atan2(y-u,x-w)};
+});
+const wrap=r=>Math.atan2(sin(r),cos(r));
+function gpsBearing(t){
+ const i=chords.findIndex(c=>c.mid>=t);
+ if(i<0)return chords.at(-1).angle;
+ if(!i)return chords[0].angle;
+ const a=chords[i-1],b=chords[i];
+ return a.angle+wrap(b.angle-a.angle)*(t-a.mid)/(b.mid-a.mid);
+}
+function headingChange(v,f){
+ const entry=gpsBearing(v.start);
+ const travel=wrap(gpsBearing(v.start+f*v.duration)-entry);
+ const boot=sample(v.rotation,f*v.yaw.length);
+ return {travel,boot,gap:wrap(boot-travel),entry};
+}
 turns.forEach((v,i)=>{
+ v.rotation=[0];
+ for(const rate of v.yaw)v.rotation.push(v.rotation.at(-1)+rate*pi/(180*25));
  v.color=['#17e5cb','#ffcf59','#ff61ae'][i];v.ink=['#007869','#ad5900','#c6146c'][i];
  v.peak=Math.max(...v.yaw.map(Math.abs));v.pt=v.yaw.map(Math.abs).indexOf(v.peak)/25;
  const [x,y]=gps(v.start),a=course(v.start);
@@ -248,9 +270,27 @@ function ribbon(v){
   poly([c,d],color,edge==='Toe'?2.8:1.2);
  }
 }
+function headingGuides(v){
+ const f=local(v),d=headingChange(v,f);
+ const [x,y,z]=v.pos(f),start=proj([x,y,z+.04]);
+ const origin=d.entry-(ghost?course(v.start):0);
+ for(const [delta,ink,length] of [[d.travel,'#ffffff',2.45],[d.boot,'#ffbc52',1.95]]){
+  const u=origin+delta,L=length*displaySize();
+  const dx=L*cos(u),dy=L*sin(u);
+  const end=proj([x+dx,y+dy,z+.04+dx*Math.tan(attitude(v,f,{lean:0}).grade)]);
+  poly([start,end],'#10182d',5);
+  poly([start,end],ink,2.5);
+  dot(end,4.5,'#10182d');dot(end,2.8,ink);
+ }
+}
 function readout(v){
  const r=signals(v,local(v));
  const direction=r.edge==='Heel'||r.edge==='Toe'?'Likely '+r.edge.toLowerCase()+'side':r.edge;
+ const d=headingChange(v,local(v));
+ const deg=r=>Math.round(r*180/pi)+'°';
+ $('bootYaw').textContent=deg(d.boot);
+ $('gpsBend').textContent=deg(d.travel);
+ $('difference').textContent=deg(d.gap);
  $('which').textContent='Turn '+v.n;
  $('lean').style.color=r.color;
  $('lean').textContent=' · Boot lean ≈ '+Math.round(Math.abs(r.lean))+'° · '+direction;
@@ -270,6 +310,7 @@ function draw(){
  if($('ribbon').getAttribute('aria-pressed')==='true')visible.forEach(ribbon);
  g.restore();if(!single)views.forEach(peak);
  const v=ghost?focus:active();
+ headingGuides(v);
  (single?[v]:ghost?views:[active()]).forEach(rider);
  readout(v);
  $('seek').value=phase*10000;$('seek').setAttribute('aria-valuetext',ghost?Math.round(phase*100)+' percent':(phase*11.76).toFixed(2)+' seconds');$('time').textContent=ghost?(phase*100).toFixed(1)+'%':(phase*11.76).toFixed(1)+' s';

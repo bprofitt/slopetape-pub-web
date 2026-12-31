@@ -4,7 +4,7 @@
     timing: ['Did my front foot move first?', 'Imagine the turn felt effortless. Here the front boot reached its fastest roll 0.06 seconds before the rear. Either foot could have started first. Check how both movements began, then look for the same sequence in another smooth turn.', 'Two boot peaks on one turn timeline, 60 milliseconds apart'],
     edge: ['Why did my heel edge slip?', 'Find a heel turn that held and one where the tail washed out. Here the fastest roll came at almost the same point in both. Timing alone can’t explain a slip. Were you going faster, or did the slope get steeper? Try Board angle to see how to practise the tilt at a standstill.', 'Selected heel turn between two toe turns with an action to estimate board angle'],
     angle: ['What does 20° of tilt feel like?', 'With the board stationary, calibrate it flat. Tip it onto an edge, come back to flat and try to find the same angle again by feel. This example estimates 20° towards the toes. Full-run angles are still in development.', 'A stationary exercise showing the estimated board at 20 degrees toward the toes relative to flat'],
-    grip: ['Was I carving or skidding?', 'Did you slide to slow down, or did you slip when you expected grip? GPS alone can look the same for both. Mark the exit that surprised you and compare how your boots rolled on a pass that held.', 'Start and end GPS fixes with a prompt to note how the exit felt'],
+    grip: ['Was I carving or skidding?', 'In 3D replay, compare the front boot with the direction of travel. Turn 53 shows a larger change in the gap than 55. Did you intend to steer across the line there? A changing gap can suggest a slide. A small gap alone cannot prove a carve.', 'Start and end GPS fixes with a prompt to note how the exit felt'],
     catch: ['Did my boots roll in opposite directions?', 'In this example both boots rolled the same way. On your run, look just before the jolt and compare it with a clean pass. A sudden movement afterwards could be your recovery.', 'Front and rear boot roll in three parts of a turn, with the previous turn and a 0.20 second gap below'],
     rhythm: ['Why did that turn feel rushed?', 'All seven turns in this example lasted 1.80 seconds. If one still felt rushed, switch to Timing. Did you leave most of the movement until the end?', 'Seven equal turn lengths with heel turn two selected and a line showing the median of the other six']
   };
@@ -17,11 +17,12 @@
     section.querySelector('#caption').textContent = caption;
     const related = {
       timing: ['#demo','Compare two recorded turns'], edge: ['#gear','Check your binding setup'],
-      angle: ['#gear','Check your binding setup'], grip: ['#mountain','Look at the line in 3D'],
+      angle: ['#gear','Check your binding setup'], grip: ['#mountain','Compare boot and GPS in 3D'],
       catch: ['#catch','See what could happen at the tail'], rhythm: ['#rhythm','Compare the timing']
     };
     const link = section.querySelector('#compareLink');
     [link.hash, link.textContent] = related[key];
+    link.dataset.replay = key === 'grip' ? 'ghost-view' : 'mount-view';
     chooser.forEach(b => b.setAttribute('aria-pressed',String(b.dataset.view===key)));
     const image = new Image();
     image.alt = context + '. Simulated example in SlopeTape for Linux.';

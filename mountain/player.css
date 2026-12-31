@@ -65,3 +65,7 @@ footer{text-align:center;padding:6px}footer a{color:white;padding:5px}
 .compare .cams{max-width:calc(100% - 10px)}
 .compare #stage .cams button{padding-inline:clamp(4px,1vw,12px)}
 @media(max-width:340px){.compare #stage .cams button{font-size:11px;padding-inline:3px}}
+
+.heading{display:flex;justify-content:center;align-items:center;gap:clamp(7px,3vw,26px);font-size:clamp(11px,2vw,14px);background:#10182d;padding:2px 3px 6px;font-variant-numeric:tabular-nums}
+.heading span:first-child{color:#c6d5e8}
+.heading span:nth-child(3){color:#ffbc52}
