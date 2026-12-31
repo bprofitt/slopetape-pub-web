@@ -2,6 +2,31 @@ const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),
 const {track,turns}=turnReview,drop=[0,5.29,8.14,9.56,10.42,12.02,13.32,13.88];
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b)),mix=(a,b,f)=>a+(b-a)*f;
 const sin=Math.sin,cos=Math.cos,pi=Math.PI;
+// Relative front-boot tilt proxy at 25 Hz, referenced to walking, not the snow.
+// The rear is an illustrative delay of yaw only. No rear samples exist for 54.
+const leanSeries=[
+ -26,-26,-26,-25,-24,-22,-21,-19,-18,-16,-14,-12,-10,-8,-6,-4,-2,-1,1,2,4,
+ 5,5,6,7,7,7,8,8,9,9,10,11,12,13,14,16,18,20,22,23,24,
+ 25,25,26,27,29,31,32,32,33,33,34,34,35,35,36,36,35,34,33,33,32,
+ 32,31,30,29,28,27,27,26,26,25,25,24,24,24,24,24,23,22,21,20,19,
+ 19,18,17,16,16,16,16,16,16,16,16,15,14,14,15,15,16,16,17,17,18,
+ 18,18,18,19,19,19,19,20,20,20,19,18,17,15,13,11,10,8,7,6,6,
+ 6,6,6,6,6,6,7,9,10,12,13,13,13,12,11,9,8,7,7,7,7,
+ 7,6,5,4,2,1,0,-2,-2,-3,-3,-4,-5,-5,-6,-7,-8,-9,-11,-12,-13,
+ -14,-15,-16,-16,-16,-17,-17,-17,-17,-17,-17,-16,-16,-15,-14,-14,-13,-12,-11,-11,-10,
+ -9,-8,-7,-6,-5,-4,-3,-3,-3,-2,-2,-2,-1,0,1,1,2,2,2,3,3,
+ 3,3,3,3,3,3,3,4,4,5,6,6,6,6,6,6,6,7,7,8,8,
+ 8,8,8,8,8,9,9,10,11,12,13,13,13,12,12,11,11,12,12,12,13,
+ 13,13,13,13,13,13,14,15,16,18,19,21,23,24,26,27,28,29,29,30,30,
+ 29,30,30,31,32,33,34,35,36,37,38,38,39,39,39,39,38,38,37,37,36,
+];
+const lagSamples={53:8,55:1};
+function signals(v,f){
+ const index=f*v.yaw.length, lag=lagSamples[v.n];
+ const rear=lag===undefined || index+1e-8<lag ? null : Math.abs(sample(v.yaw,index-lag));
+ const lean=sample(leanSeries,25*v.start+index);
+ return {front:v.rate(f),rear,lean,color:lean>7?'#13ebc9':lean< -7?'#ff3898':'#f6fbff'};
+}
 function gps(t){
  let i=clamp(Math.floor((t+.87)/2),0,6),k=(t-track[i][0])/2;
  // Cubic interpolation through each fix with one-sided end tangents.
@@ -31,22 +56,25 @@ function proj([x,y,z]){
  return [W*.5+scale*(x*cos(angle)-y*sin(angle)),cy-scale*((x*sin(angle)+y*cos(angle))*sin(pitch)+z*cos(pitch))];
 }
 function camera(){
- if(mode==='rider'){
+ if(mode==='rider'||mode==='chase'){
   let v=ghost?focus:active();
-  center=v.pos(local(v));center[2]+=.74;scale=Math.min(W*.405,H*.34)*zoom;cy=H*.54;
+  const f=local(v);
+  center=v.pos(f);
+  scale=Math.min(W*.32,H*(mode==='rider'?.33:(W<=600?.222:.26)))*zoom;
+  cy=H*(W<=600?.61:.60);
+  if(mode==='chase'){
+   const entry=ghost?0:Math.atan2(gps(.01)[1]-gps(0)[1],gps(.01)[0]-gps(0)[0]);
+   angle=pi/2-entry-pose(v).heading*pi/180+orbitOffset;
+  }
   return
  }
  let pts=views.flatMap(v=>[0,.25,.5,.75,1].map(v.pos));
- let a=mode==='chase'?views.map(v=>v.pos(local(v))):pts;
+ let a=pts;
  center=[0,1,2].map(i=>a.reduce((s,p)=>s+p[i],0)/a.length);
- if(mode==='chase'){
-  let v=ghost?turns[0]:active(),f=local(v),p=v.pos(Math.max(0,f-.06)),q=v.pos(Math.min(1,f+.06));
-  angle=pi/2-Math.atan2(q[1]-p[1],q[0]-p[0]);
- }
  scale=1;cy=0;
  let [dx,dy]=[0,1].map(i=>Math.max(...a.map(p=>Math.abs(proj(p)[i]-(i?0:W/2)))));
- scale=zoom*Math.min(W*.375/Math.max(dx,mode==='chase'?6:1),H*.285/Math.max(dy,mode==='chase'?5:1),W/12,H/9);
- cy=H*(mode==='chase'?.63:.56);
+ scale=zoom*Math.min(W*.375/Math.max(dx,1),H*.285/Math.max(dy,1),W/12,H/9);
+ cy=H*.56;
 }
 function poly(p,c,line=0){
  g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));
@@ -121,21 +149,38 @@ function peak(v){
 const yawHistory=[0];
 for(const turn of turns)for(const y of turn.yaw)yawHistory.push(yawHistory.at(-1)+y/25);
 function sample(a,i){i=clamp(i,0,a.length-1);return mix(a[Math.floor(i)],a[Math.ceil(i)],i%1)}
+let orbitOffset=0;
 function pose(v){
  const k=25*(v.start+local(v)*v.duration);
- return {roll:0,heading:sample(yawHistory,k)-sample(yawHistory,ghost?v.start*25:0)};
+ const reading=signals(v,local(v));
+ return {roll:reading.lean,instruments:$('plane').getAttribute('aria-pressed')==='true'?reading:null,heading:sample(yawHistory,k)-sample(yawHistory,ghost?v.start*25:0)};
+}
+function readout(v){
+ const r=signals(v,local(v)), direction=r.lean>7?'Tilt A':r.lean< -7?'Tilt B':'transition';
+ $('which').textContent='Turn '+v.n;
+ $('lean').style.color=r.color;
+ $('lean').textContent=' · Boot lean ≈ '+Math.round(Math.abs(r.lean))+'° · '+direction;
+ for(const id of ['front','rear']){
+  const value=r[id];
+  $(id).textContent=value===null?'—':Math.round(value)+'°/s';
+  $(id+'Bar').style.width=100*clamp(value/60,0,1)+'%';
+ }
+ for(const b of $('rows').children)b.setAttribute('aria-pressed',+b.dataset.turn===v.n);
 }
 function draw(){
  camera();scenery();g.save();
- if(mode==='rider'){g.beginPath();g.rect(0,H*clamp(.27-.17*pitch,.03,.24)*1.12,W,H);g.clip()}
- views.forEach(trail);g.restore();if(mode!=='rider')views.forEach(peak);
+ const single=mode==='chase'||mode==='rider';
+ if(single){g.beginPath();g.rect(0,H*clamp(.27-.17*pitch,.03,.24)*1.12,W,H);g.clip()}
+ (single&&ghost?[focus]:views).forEach(trail);g.restore();if(!single)views.forEach(peak);
  const v=ghost?focus:active();
- (mode==='rider'?[v]:ghost?views:[active()]).forEach(rider);
+ (single?[v]:ghost?views:[active()]).forEach(rider);
+ readout(v);
  $('seek').value=phase*10000;$('seek').setAttribute('aria-valuetext',ghost?Math.round(phase*100)+' percent':(phase*11.76).toFixed(2)+' seconds');$('time').textContent=ghost?(phase*100).toFixed(1)+'%':(phase*11.76).toFixed(1)+' s';
 
 }
 function setCamera(m){
- mode=m;angle=m==='rider'?-.54:m==='top'?0:ghost?-.34:-.12;pitch=m==='rider'?.31:m==='top'?pi/2:m==='chase'?.56:.77;zoom=1;
+ $('ghost').setAttribute('aria-pressed',ghost&&m!=='chase'&&m!=='rider');
+ mode=m;orbitOffset=.55;angle=m==='rider'?-.54:m==='top'?0:ghost?-.34:-.12;pitch=m==='rider'?.31:m==='top'?pi/2:m==='chase'?.81:.77;zoom=1;
  ['rider','orbit','top','chase'].forEach(id=>$(id).setAttribute('aria-pressed',m===id));draw()
 }
 let raf;function pause(){
@@ -143,19 +188,26 @@ let raf;function pause(){
  playing=false;$('play').textContent='▶';$('play').setAttribute('aria-label','Play')
 }
 function setup(compare){
- pause();initial=true;ghost=compare;focus=turns[0];views=ghost?[turns[0],turns[2]]:turns;phase=ghost?.60:.38;
+ pause();initial=true;ghost=compare;focus=turns[0];views=ghost?[turns[0],turns[2]]:turns;phase=ghost?.47:.38;
  $('ghost').setAttribute('aria-pressed',ghost);$('run').setAttribute('aria-pressed',!ghost);
  $('rows').replaceChildren();let svg='';
  for(let v of views){
   let b=document.createElement('button');b.className='card';b.style.setProperty('--c',v.color);
-  b.innerHTML='Peak '+v.n+' · <span>'+v.pt.toFixed(2)+' s</span>';
-  b.setAttribute('aria-label','Jump to turn '+v.n+' peak at '+v.pt.toFixed(2)+' seconds');
+  b.dataset.turn=v.n;
+  const lag=lagSamples[v.n],hint=lag?'Rear +'+lag*40+' ms':'Front only';
+  b.innerHTML='Peak '+v.n+' · '+v.pt.toFixed(2)+' s<span>'+hint+'</span>';
+  b.setAttribute('aria-label','Jump to turn '+v.n+' peak at '+v.pt.toFixed(2)+' seconds. '+hint);
   b.onclick=()=>{pause();initial=false;focus=v;phase=ghost?v.pt/v.duration:(v.start+v.pt)/11.76;draw()};
   $('rows').append(b);
   let points=v.yaw.map((r,i)=>[1000*(ghost?i/v.yaw.length:(v.start+i/25)/11.76),48-Math.abs(r)*.74].join(',')).join(' ');
+  if(lag){
+   // Crop at the recorded turn boundary. Never extend a lag into the next turn.
+   const delayed=v.yaw.slice(0,-lag).map((r,i)=>[1000*(ghost?(i+lag)/v.yaw.length:(v.start+(i+lag)/25)/11.76),48-Math.abs(r)*.74].join(',')).join(' ');
+   svg+='<polyline points="'+delayed+'" stroke="'+v.color+'" stroke-width="1.8" stroke-dasharray="4 4" vector-effect="non-scaling-stroke" fill="none"/>';
+  }
   svg+='<polyline points="'+points+'" stroke="'+v.color+'" stroke-width="2.5" vector-effect="non-scaling-stroke" fill="none"/>'
  }
- document.querySelector('svg').innerHTML=svg;setCamera(ghost?'orbit':'rider')
+ document.querySelector('svg').innerHTML=svg;setCamera('chase')
 }
 function tick(now){
  if(!playing)return;
@@ -164,8 +216,9 @@ function tick(now){
 }
 $('play').onclick=()=>{if(playing)return pause();if(initial||phase>=1)phase=0;initial=false;playing=true;last=performance.now();$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','Pause');raf=requestAnimationFrame(tick)};
 $('seek').oninput=e=>{pause();initial=false;phase=e.target.value/10000;draw()};
-$('ghost').onclick=()=>setup(true);$('run').onclick=()=>setup(false);
-for(let id of ['rider','orbit','top','chase','reset'])$(id).onclick=()=>setCamera(id==='reset'?'orbit':id);
+$('plane').onclick=()=>{$('plane').setAttribute('aria-pressed',$('plane').getAttribute('aria-pressed')!=='true');draw()};
+$('ghost').onclick=()=>{if(!ghost)setup(true);setCamera('orbit')};$('run').onclick=()=>setup(false);
+for(let id of ['rider','orbit','top','chase','reset'])$(id).onclick=()=>setCamera(id==='reset'?'chase':id);
 function magnify(k){zoom=clamp(zoom*k,.55,4);draw()}
 $('plus').onclick=()=>magnify(1.25);$('minus').onclick=()=>magnify(.8);
 canvas.onwheel=e=>{if(!e.ctrlKey)return;e.preventDefault();magnify(Math.exp(-e.deltaY*.001))};
@@ -174,8 +227,8 @@ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);touch.set(e.point
 canvas.onpointermove=e=>{
  let prev=touch.get(e.pointerId);if(!prev)return;
  if(touch.size===2){let d=dist();touch.set(e.pointerId,e);magnify(dist()/Math.max(1,d));return}
- angle+=(e.x-prev.x)*.009;pitch=clamp(pitch+(e.y-prev.y)*.007,.27,pi/2);
- if(mode!=='rider')mode='orbit';['rider','orbit','top','chase'].forEach(id=>$(id).setAttribute('aria-pressed',mode===id));
+ if(mode==='chase')orbitOffset+=(e.x-prev.x)*.009;else angle+=(e.x-prev.x)*.009;pitch=clamp(pitch+(e.y-prev.y)*.007,.27,pi/2);
+ if(mode!=='rider'&&mode!=='chase')mode='orbit';['rider','orbit','top','chase'].forEach(id=>$(id).setAttribute('aria-pressed',mode===id));
  touch.set(e.pointerId,e);draw()
 };
 canvas.onlostpointercapture=e=>touch.delete(e.pointerId);
@@ -185,7 +238,8 @@ size();setup(true);new ResizeObserver(()=>{size();draw()}).observe(canvas);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 canvas.onkeydown=e=>{
  if(!e.key.startsWith('Arrow'))return;
- e.preventDefault();if(mode!=='rider'&&mode!=='orbit')setCamera('orbit');
- angle+=e.key==='ArrowRight'?.12:e.key==='ArrowLeft'?-.12:0;
+ e.preventDefault();if(mode==='top')setCamera('orbit');
+ const step=e.key==='ArrowRight'?.12:e.key==='ArrowLeft'?-.12:0;
+ if(mode==='chase')orbitOffset+=step;else angle+=step;
  pitch=clamp(pitch+(e.key==='ArrowUp'?.12:e.key==='ArrowDown'?-.12:0),.27,pi/2);draw()
 };

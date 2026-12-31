@@ -1,7 +1,7 @@
 // The landing page already supplies these links for embedded players.
 if (window.frameElement?.id === 'player') document.querySelector('footer').hidden = true;
 function rider(v){
- let f=local(v),[x,y,z]=v.pos(f),{roll,heading}=pose(v);
+ let f=local(v),[x,y,z]=v.pos(f),{roll,heading,instruments}=pose(v);
  const rad=pi/180,r=roll*rad;
  let a=ghost?0:Math.atan2(gps(.01)[1]-gps(0)[1],gps(.01)[0]-gps(0)[0]);
  const t=a+heading*rad, s=v.mountain?clamp((W<600?34:60)/scale,1,300):mode==='rider'?1:clamp((ghost?86:65)/scale,1.15,ghost?4.7:8);
@@ -33,6 +33,25 @@ function rider(v){
  const navy='#233553',black='#121e39',ice='#f3fbff',accent=v.color;
  let shadow=Array.from({length:18},(_,i)=>proj(surface(.32+.84*cos(i*pi/9),.14+.24*sin(i*pi/9),.002)));
  poly(shadow,'#44699645');
+ // Use the deck's own transform, including the snow grade and the camera.
+ if(instruments){
+  const pt=(i,j,h=.015)=>proj(P([i,j,h]));
+  const {color,front,rear}=instruments;
+  const corners=[pt(-1.14,-.52),pt(1.14,-.52),pt(1.14,.52),pt(-1.14,.52)];
+  poly(corners,color+'77');
+  poly([...corners,corners[0]],'#122742',3.6);
+  poly([...corners,corners[0]],color,2);
+  for(const x of [-.275,.275])poly([pt(x,-.52),pt(x,.52)],'#12274288',1);
+  // One gauge per binding. Empty means the delayed trace hasn't begun.
+  for(const [side,value,ink] of [[1,front,'#f6fbff'],[-1,rear,'#ffbc52']]){
+   const at=f=>pt(side*(.275+.75*f),.39,.03);
+   poly([at(0),at(1)],'#10182d',6);
+   if(value!==null){
+    const end=at(clamp(value/60,0,1));
+    poly([at(0),end],ink,3);dot(end,4,'#10182d');dot(end,2.6,ink);
+   }
+  }
+ }
  const deck=[[-.815,-.05],[-.76,-.132],[-.57,-.15],[0,-.132],[.59,-.15],[.77,-.132],[.825,-.056],[.825,.056],[.77,.132],[.59,.15],[0,.132],[-.57,.15],[-.76,.132],[-.815,.05]];
  const skin=h=>deck.map(([i,j])=>[i,j,h+Math.max(0,Math.abs(i)-.6)*.36]);
  link(skin(0),skin(.035),black);

@@ -13,3 +13,50 @@ button:hover,select:hover{background:#324562}button[aria-pressed=true],#play{bac
 @media(max-width:420px){.zoom button{width:32px}#rows{max-width:calc(100% - 130px)}#tele{font-size:11px;padding:0 6px}}
 
 footer{text-align:center;padding:6px}footer a{color:white;padding:5px}
+
+/* Comparison instruments stay outside the snow view, including on phones. */
+.compare .cams,.compare .choice{top:10px}
+.compare .cams{left:10px}
+.compare .choice{right:10px}
+.compare #plane{border-left:2px solid #10182d}
+.compare .zoom{right:10px;bottom:10px}
+.compare .zoom button{min-height:36px;width:36px}
+.readout,.signals,.rate{display:flex;align-items:center}
+.readout{background:#10182d;gap:12px;padding:7px 12px;font-variant-numeric:tabular-nums}
+.compare #rows{position:static;flex-wrap:nowrap;max-width:none;gap:5px;padding:0}
+.compare #rows button{padding:4px 9px;min-width:0;font-size:13px;border:1px solid #495a78}
+.compare #rows button span{display:block;font-size:12px}
+.compare #rows button[aria-pressed=true]{border-color:var(--c);background:#263955}
+.signals{flex:1;justify-content:space-between;font-size:13px;gap:8px}
+.rate{gap:6px;white-space:nowrap;flex:1}
+.rate i{display:block;flex:1;height:6px;background:#41506b;border-radius:4px}
+.rate i i{width:0;background:#f6fbff}
+.rate #rearBar{background:repeating-linear-gradient(90deg,#ffbc52 0 5px,transparent 5px 8px)}
+.rate output{min-width:48px;text-align:right}
+.compare .transport{padding-block:5px}
+@media(max-width:850px){
+ .compare #stage button{padding:0 8px;font-size:12px}
+ .compare .zoom{flex-direction:column}
+ .compare .zoom button{font-size:19px!important}
+ .signals{display:grid;grid-template-columns:1fr 1fr}
+ .signals>div:first-child{grid-column:span 2}
+}
+@media(max-width:600px){
+ .compare .cams,.compare .choice{top:5px;left:5px;right:auto;padding:2px}
+ .compare .choice{top:auto;bottom:5px}
+ .compare #stage button{min-height:35px;padding:0 6px}
+ .compare .zoom{right:5px;bottom:5px;padding:2px;flex-direction:row}
+ .readout{padding:5px;gap:6px;flex-direction:column;align-items:stretch}
+ .compare #rows button{flex:1;padding:2px;font-size:12px;min-height:36px}
+ .compare #rows button span{font-size:11px}
+ .signals{font-size:11px;gap:3px 8px}
+ .signals>div:first-child{text-align:center}
+ .rate{gap:3px}
+ .rate output{min-width:40px}
+}
+
+@media(min-width:601px) and (max-width:940px){
+ .signals{display:flex;flex-direction:column;align-items:stretch;gap:2px}
+ .rate{flex:auto}
+}
+@media(max-width:335px){.compare #stage .cams button{padding:0 4px}}
