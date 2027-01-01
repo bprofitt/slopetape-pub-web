@@ -24,9 +24,15 @@ nav{gap:clamp(16px,2.4vw,36px)}
 nav a,.actions a{font-weight:bold;text-decoration:none;padding:11px 0}
 nav a:hover,.practice a,footer a:hover,.status a:hover{color:var(--bright-teal)}
 :is(.site-header,.hero,.practice,footer) :focus-visible{outline:3px solid #fcb751;outline-offset:3px}
-.hero{overflow:hidden}
-.hero-layout{position:relative;padding-block:clamp(42px,4.3vw,74px)}
-.hero-copy{position:relative;z-index:1;width:47%}
+.hero-layout{display:grid;grid-template-columns:1.35fr 1fr;gap:5%;align-items:center;padding-block:clamp(48px,5.5vw,84px)}
+.hero-copy h1{font-size:clamp(2.6rem,5.55vw,4.55rem);line-height:1.03}
+.hero .eyebrow{text-transform:none;font-size:1rem;letter-spacing:.045em}
+.hero-benefit{font-size:clamp(1rem,1.35vw,1.23rem);line-height:1.5;margin-bottom:1.35rem;text-wrap:pretty}
+.hero-benefit a,.hero-benefit a:hover{color:var(--bright-teal)}
+@media(max-width:850px){
+ .hero-layout{grid-template-columns:minmax(0,1fr);max-width:560px;gap:18px;padding-block:32px}
+ .hero-copy h1{font-size:clamp(2rem,9.3vw,3.8rem)}
+}
 .eyebrow{font-weight:bold;color:var(--teal);font-size:.875rem;letter-spacing:.085em;text-transform:uppercase;margin-bottom:12px}
 .hero .eyebrow,.practice .eyebrow{color:var(--bright-teal)}
 h1{font-size:clamp(3.6rem,6.6vw,5.5rem);line-height:.98;letter-spacing:-.03em}
@@ -201,7 +207,6 @@ canvas{display:block;width:100%;height:clamp(170px,16vw,226px)}
 @media(max-width:980px){
  .logo{width:175px}
  nav{gap:18px}
- .hero-copy{width:51%}
  .actions{gap:10px 15px}
  .actions .primary{padding:11px 14px}
  .summit-intro>p{max-width:50%}
@@ -210,8 +215,6 @@ canvas{display:block;width:100%;height:clamp(170px,16vw,226px)}
  .header-inner{flex-wrap:wrap;gap:2px 16px;padding:12px 0 4px;justify-content:center}
  nav{justify-content:space-between;width:100%;max-width:540px}
  nav a{font-size:.95rem}
- .hero-layout{padding-block:32px 0}
- .hero-copy{width:100%;max-width:570px;margin:auto}
  h1{font-size:clamp(2.9rem,11vw,5.3rem)}
  .lede{margin:15px 0 20px}
  .status{margin-top:14px}
@@ -253,7 +256,6 @@ canvas{display:block;width:100%;height:clamp(170px,16vw,226px)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 /* The first comparison stays readable with the plots folded away. */
-.hero-copy h1{font-size:clamp(3.2rem,6.1vw,5.25rem)}
 .rider-strip{--tag:5.7rem;--read:5rem;background:var(--ink);color:var(--paper);border-radius:12px;padding:clamp(12px,2.4vw,27px);max-width:970px}
 .rider-strip .phase-key{display:flex;justify-content:space-between;margin:0 var(--read) .25rem var(--tag);color:var(--dark-muted);font-size:.875rem}
 .rider-strip button{display:grid;grid-template-columns:var(--tag) minmax(0,1fr) var(--read);position:relative;align-items:center;width:100%;border:0;background:transparent;color:var(--bright-teal);padding:.75rem 0;text-align:left;cursor:pointer;font-size:1.04rem}
@@ -278,9 +280,6 @@ canvas{display:block;width:100%;height:clamp(170px,16vw,226px)}
 @media(max-width:500px){.rider-strip.ski-peaks{--tag:5rem;font-size:.86rem}}
 .summit-intro{border-top:0;padding-top:clamp(34px,4vw,58px)}
 .practice p+p{margin-top:1rem}
-@media(max-width:850px){
- .hero-copy h1{font-size:clamp(2.7rem,11vw,5rem)}
-}
 @media(max-width:580px){
  .rider-strip{--tag:4.5rem;--read:4rem;padding:16px 13px}
  .rider-strip button{font-size:.94rem}
@@ -289,12 +288,10 @@ canvas{display:block;width:100%;height:clamp(170px,16vw,226px)}
  .rider-strip button{min-height:48px}
  .rider-strip .stripe i{width:11px;height:11px}
  #rider-finding{font-size:1rem}
- .hero-copy .actions a{font-size:.94rem}
+ .hero-intro .actions a{font-size:.94rem}
  nav{flex-wrap:wrap}
 }
 
-.hero-copy h1{font-size:clamp(2.6rem,4.55vw,4.7rem);line-height:1.04}
-.hero-benefit{font-size:clamp(1rem,1.35vw,1.23rem);max-width:44ch;line-height:1.48;margin:1rem 0 1.5rem}
 .next-run{margin:1rem 0 1.55rem;padding:.5rem 1.25rem;border-left:5px solid var(--teal);max-width:73ch}
 .next-run p{line-height:1.55;margin:.4rem 0 .65rem}
 .next-run a{color:var(--teal);font-weight:bold}
@@ -302,29 +299,13 @@ canvas{display:block;width:100%;height:clamp(170px,16vw,226px)}
 #apps .captures img{display:block;width:100%;height:auto}
 #apps .showcase{grid-template-columns: minmax(0, .85fr) minmax(0, 1.5fr)}
 #apps .showcase p{line-height:1.55}
-@media(max-width:850px){#apps .showcase{grid-template-columns:1fr}.hero-copy h1{font-size:clamp(2.4rem,8vw,4.6rem)}}
+@media(max-width:850px){#apps .showcase{grid-template-columns:1fr}}
 
-/* Two watches and a rider's questions */
-.hero-layout{display:grid;grid-template-columns:46% minmax(0,1fr);align-items:center;gap:3%}
-.hero-copy{width:100%;min-width:0}
-.hero-benefit a,.hero-benefit a:hover{color:var(--bright-teal)}
-.rig{position:relative;margin:0;container-type:inline-size}
-.gear-art{width:100%;border-radius:8px;mask-image:linear-gradient(to bottom,transparent,#000 6%,#000 85%,transparent)}
-.watches{position:relative;height:19cqw;pointer-events:none;isolation:isolate}
-.watch{--accent:#42ffe5;--tilt:-12deg;position:absolute;bottom:2cqw;left:8%;width:23cqw;transform:rotate(var(--tilt));filter:drop-shadow(0 1.6cqw 1cqw #060f23aa)}
-.watch-b{--accent:#ff6ac3;--tilt:12deg;left:36%}
-.watch:before{content:"";position:absolute;z-index:-1;inset:-16% 21%;background:repeating-linear-gradient(#20304c 0 2%,#14213b 2% 4%);border:2px solid #53688b;border-radius:20%}
-.watch:after{content:"";position:absolute;right:-2%;top:30%;height:13%;width:4%;background:var(--accent);border-radius:3px;z-index:-1}
-.dial{display:flex;flex-direction:column;justify-content:center;align-items:center;aspect-ratio:1;border-radius:50%;background:linear-gradient(148deg,#3b4c6a,#090e1f 48%);border:.6cqw solid #7283a2;box-shadow:inset 0 0 0 1cqw #182039,inset 0 0 0 1.3cqw var(--accent);font:700 4.3cqw/1.1 var(--display);letter-spacing:.04em}
-.dial i{font:700 2cqw var(--body);color:var(--accent)}
-.dial svg{width:68%;fill:none;stroke:var(--accent);stroke-width:3}
-.rig-switch{display:grid;position:absolute;bottom:0;right:0;gap:5px;text-align:center;color:var(--dark-muted);font-size:clamp(.85rem,2.7cqw,1.1rem);font-weight:bold}
-.rig-switch div,.mode-pick,.playrow{display:flex;gap:6px;align-items:center}
-.rig-switch button,.tutor button{color:var(--paper);background:#243759;border:1px solid #55749a;cursor:pointer;font-weight:bold;padding:.55rem .85rem;min-height:44px;border-radius:8px}
-.rig-switch button{padding:5px 1.6cqw}
-.rig-switch [aria-pressed=true],.tutor [aria-pressed=true],.playrow button:first-child{color:var(--ink);background:var(--bright-teal);border-color:transparent}
-.rig-switch button:hover,.tutor button:hover{border-color:white;filter:brightness(1.1)}
-#placement{color:#fff}
+/* Rider questions and interactive lessons */
+.mode-pick,.playrow{display:flex;gap:6px;align-items:center}
+.tutor button{color:var(--paper);background:#243759;border:1px solid #55749a;cursor:pointer;font-weight:bold;padding:.55rem .85rem;min-height:44px;border-radius:8px}
+.tutor [aria-pressed=true],.playrow button:first-child{color:var(--ink);background:var(--bright-teal);border-color:transparent}
+.tutor button:hover{border-color:white;filter:brightness(1.1)}
 .heart{color:#ff60b9;font-size:1.2em;margin-left:.15em}
 .kit-story,.lesson{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);gap:clamp(28px,6vw,84px);padding-block:clamp(36px,5vw,82px);border-bottom:1px solid var(--line);align-items:center}
 .kit-story{align-items:start}
@@ -345,26 +326,17 @@ canvas{display:block;width:100%;height:clamp(170px,16vw,226px)}
 #beat-time{margin-left:auto;font-variant-numeric:tabular-nums}
 #edge-view{width:100%;display:block;margin-top:12px}
 .boot-front{color:#31e6cf}.boot-rear{color:#ff6cc0}
-html:not(.lessons-ready) :is(.rig-switch,.tutor){display:none}
+html:not(.lessons-ready) :is(.sport-choice-row,.tutor){display:none}
 @media(max-width:980px){
- .rig-switch{font-size:.84rem}
- .rig-switch button{padding-inline:6px}
  .playrow{font-size:.9rem;gap:6px}
  .tutor button{padding-inline:9px}
 }
 @media(max-width:850px){
- .hero-layout,.lesson,.kit-story{grid-template-columns:minmax(0,1fr);gap:24px}
- .hero-layout{padding-block:32px}
- .hero-copy,.rig,.lesson>div,.kit-story>div{width:100%;max-width:560px;margin-inline:auto}
- .rig-switch{font-size:1rem}
- .rig-switch button{padding-inline:10px}
+ .lesson,.kit-story{grid-template-columns:minmax(0,1fr);gap:24px}
+ .lesson>div,.kit-story>div{width:100%;max-width:560px;margin-inline:auto}
  .lesson h2,.kit-story h2{font-size:clamp(2.15rem,8vw,3rem)}
 }
 @media(max-width:530px){
- .rig-switch{position:static;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 10px;margin-top:6px;font-size:.91rem}
- .rig-switch>span:first-child{display:none}
- .watch-a{left:23%}.watch-b{left:54%}
- .watch{width:25cqw}
  .tutor small,.mode-pick button{font-size:.87rem}
  .lesson-label span{font-size:.84rem}
  .playrow{flex-wrap:wrap}
@@ -377,11 +349,9 @@ html:not(.lessons-ready) :is(.rig-switch,.tutor){display:none}
  .tutor button{padding-inline:7px}
 }
 
-/* Gear comparison uses native controls and remains usable offline without scripts. */
-.hero .eyebrow{text-transform:none;font-size:1rem;letter-spacing:.045em}
-.hero-copy .lede{max-width:42ch;font-weight:700;line-height:1.45;margin-block:1.25rem}
+/* Rider questions and gear comparison */
 .overview{padding-block:clamp(28px,3vw,48px)}
-.overview h2{font-size:clamp(2rem,3.2vw,3rem);margin-bottom:20px}
+.overview h2{text-wrap:balance;font-size:clamp(2rem,3.2vw,3rem);margin-bottom:20px}
 .topics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,4vw,60px)}
 .topics summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;padding:.25rem 0 .45rem;border-bottom:2px solid var(--ink);font:italic 700 1.5rem/1.2 var(--display)}
 .topics summary::-webkit-details-marker{display:none}
@@ -514,8 +484,6 @@ html:not(.lessons-ready) :is(.rig-switch,.tutor){display:none}
 @media(max-width:440px){.run-example table{font-size:.875rem}.run-example :is(th,td){padding-inline:.12rem}}
 
 /* Keep the invitation alongside the existing rider path. */
-.actions .beta-link{display:inline-flex;align-items:center;gap:.55rem;min-height:44px}
-.beta-link::before{content:"";width:.6rem;height:.6rem;background:#ff65b6;border-radius:50%}
 #beta{border-left:4px solid var(--teal);margin-top:1.6rem;padding-left:1rem;max-width:42ch}
 #beta h3{margin-bottom:.55rem}
 #beta p{margin-bottom:.55rem}
@@ -534,14 +502,7 @@ html:not(.lessons-ready) :is(.rig-switch,.tutor){display:none}
 .legal main aside p{margin-bottom:0}
 .legal main :is(h1,h2,address){scroll-margin-top:1rem}
 
-/* Inked riders and hand-drawn equipment. The graphs keep their own visual key. */
-.gear-art{mask-image:none;border-radius:4px;box-shadow:0 3px 0 #02091a}
-.hero .watches{height:20cqw;margin-top:3cqw}
-.hero .watch{bottom:.8cqw;filter:drop-shadow(.8cqw 1cqw 0 #070e20);width:20cqw}
-.hero .watch-a{left:10%}
-.hero .watch-b{left:35%}
-.hero .watch::before{background:repeating-linear-gradient(#354567 0 2%,#14213b 2% 5%);border:solid .6cqw #060f23}
-.hero .dial{color:#fff;background:linear-gradient(145deg,#2c4265 0 29%,#192540 29% 42%,#0b1124 42%);border:.6cqw solid #0b1124;box-shadow:inset 0 0 0 .45cqw #a9bcde,inset 0 0 0 1.05cqw #152039,inset 0 0 0 1.5cqw var(--accent)}
+/* Rider portraits in the 3D replay */
 .replay-crew:not([hidden]){display:flex;align-items:center;gap:clamp(20px,4vw,70px);margin:0 0 22px}
 .crew-heading h3,.rider-picks button{font:italic 700 clamp(1.25rem,2.4vw,2rem)/1 var(--display);text-transform:uppercase}
 .crew-heading p{font-size:.92rem;color:var(--dark-muted);margin-top:.35rem}
@@ -565,21 +526,14 @@ html:not(.lessons-ready) :is(.rig-switch,.tutor){display:none}
  .rider-picks button span{width:100%;clip-path:none;aspect-ratio:1.18}
  .rider-picks button[aria-pressed=true]::after{bottom:-9px}
 }
-@media(max-width:530px){
- .hero .watches{height:24cqw}
- .hero .watch{width:23cqw}
- .hero .watch-a{left:24%}
- .hero .watch-b{left:53%}
- .hero .rig-switch{margin-top:4cqw}
-}
 @media(forced-colors:active){.rider-picks button[aria-pressed=true]{outline:3px double Highlight}}
 @media(max-width:365px){
  .header-inner nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;text-align:center;gap:0}
  .header-inner nav a{padding:9px 0}
+ .overview h2{font-size:clamp(1.6rem,8.35vw,1.9rem)}
  .hero .actions{gap:4px 10px}
- .hero-copy .actions a{font-size:.84rem}
+ .hero-intro .actions a{font-size:.84rem}
  .hero .actions .primary{padding:11px 8px}
- .hero-copy h1{font-size:8vw}
 }
 
 /* Keep the equipment switch next to the full descent, even on a phone. */
@@ -601,8 +555,9 @@ html:not(.lessons-ready) :is(.rig-switch,.tutor){display:none}
 
 /* The debrief presents one rider question next to its source. */
 .topic-heading,.debrief-title,.plot-top,.motion-plot label{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.topic-heading{align-items:baseline;flex-wrap:wrap;margin-bottom:20px}
-.topic-heading h2{margin-bottom:0}
+.topic-heading{flex-wrap:wrap;margin-bottom:20px}
+.sport-choice-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px}
+#placement{color:var(--muted);font-size:.94rem}
 .topic-heading a,.more-story,.debrief summary{color:var(--teal);font-weight:bold;cursor:pointer}
 .topic-heading a{white-space:nowrap}
 .camera-note{font-size:.92rem;color:#c5d5eb;margin:12px 0}
@@ -613,6 +568,7 @@ html:not(.lessons-ready) :is(.rig-switch,.tutor){display:none}
 .sport-pair{background:#e2e8f4;border-radius:6px;padding:4px}
 .sport-pair button,.plot-picks button,.cue-picks button{background:transparent;color:inherit;padding:8px 14px;min-height:44px;font-size:.95rem;font-weight:bold;border:0;border-radius:4px;cursor:pointer}
 .sport-pair button[aria-pressed=true]{color:var(--paper);background:var(--ink)}
+@media(forced-colors:active){.sport-pair button[aria-pressed=true]{outline:3px double Highlight}}
 .debrief-nav{display:flex;margin-top:24px;border-bottom:1px solid var(--line);gap:clamp(8px,2.4vw,36px)}
 .debrief-nav a{font-weight:bold;padding:11px 1px;color:var(--muted);border-bottom:4px solid transparent;text-decoration:none}
 .debrief-nav a[aria-current],.debrief-nav a:hover{color:var(--teal);border-color:var(--teal)}
@@ -673,7 +629,6 @@ html:not(.lessons-ready) :is(.rig-switch,.tutor){display:none}
 #cue-status{display:block;min-height:1.6em;color:var(--bright-teal)}
 @media(max-width:850px){
   .topic-heading{gap:4px;margin-bottom:14px}
-  .topic-heading h2{margin:0}
   .debrief{max-width:560px}
   .debrief-panel{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:22px}
   .debrief-nav{margin-top:16px;gap:16px;flex-wrap:wrap}
@@ -717,5 +672,5 @@ html:not(.lessons-ready) :is(.rig-switch,.tutor){display:none}
   .phone-review h2{max-width:none}
 }
 @media(max-width:400px){
-  .feature-links{gap:0 12px;font-size:.92rem}
+  .feature-links{gap:0 10px;font-size:clamp(.85rem,4vw,.92rem)}
 }

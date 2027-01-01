@@ -8,17 +8,17 @@
   <meta property="og:title" content="SlopeTape — Don’t just track your ride. Understand it.">
   <meta property="og:description" content="Turn your existing smartwatches into high-resolution motion sensors. Explore every turn, compare your technique and discover how you move down the mountain.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://slopetape.com/assets/slopetape-header-art.webp">
-  <meta property="og:image:alt" content="Illustration of Tide carving a snowboard alongside Flare on skis, with a watch on each boot">
+  <meta property="og:image" content="https://slopetape.com/assets/slopetape-logo-dark.png">
+  <meta property="og:image:alt" content="SlopeTape cassette logo">
   <title>SlopeTape — Invite-only beta for snowboarders and skiers</title>
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="stylesheet" href="brand.css">
-  <link rel="stylesheet" href="styles.css?v=carve1">
+  <link rel="stylesheet" href="styles.css?v=logo1">
   <script defer src="assets/field-motion.js"></script>
   <script defer src="turns.js"></script>
   <script defer src="review.js"></script>
   <script defer src="gallery.js?v=studio1"></script>
-  <script defer src="lessons.js?v=crew1"></script>
+  <script defer src="lessons.js?v=logo1"></script>
   <script defer src="app.js?v=crew1"></script>
   <script defer src="assets/ride-examples.js?v=1"></script>
   <script defer src="debrief.js?v=carve1"></script>
@@ -43,29 +43,26 @@
         <div class="hero-copy">
           <p class="eyebrow">for snowboarders and skiers</p>
           <h1 id="hero-title">Don’t just track your ride.<br><em>Understand it.</em></h1>
+        </div>
+        <div class="hero-intro">
           <p class="hero-benefit">Turn your existing <a href="#watches">smartwatches</a> into high-resolution motion sensors. Explore every turn, compare your technique and discover how you move down the mountain.</p>
           <div class="actions">
-            <a class="primary" href="#questions">Explore your riding <span aria-hidden="true">↓</span></a>
-            <a class="secondary beta-link" href="#beta">Invite-only beta</a>
+            <a class="primary" href="#questions">Explore your riding</a>
+            <a class="secondary" href="#beta">Invite-only beta</a>
           </div>
         </div>
-        <figure class="rig" aria-label="Watch positions by sport">
-          <img class="gear-art" id="sport-art" src="assets/slopetape-header-art.webp" width="1672" height="941" alt="Tide carving a snowboard with a watch on each boot. Flare follows on skis." fetchpriority="high">
-          <div class="watches" aria-hidden="true">
-            <div class="watch watch-a"><span class="dial"><i>● REC</i><b>FRONT</b><svg viewBox="0 0 100 24"><path d="M1 15H16L21 8L25 20L30 15H40Q49 -7 54 11T63 17L69 6L74 17L79 14H99"/></svg></span></div>
-            <div class="watch watch-b"><span class="dial"><i>● REC</i><b>REAR</b><svg viewBox="0 0 100 24"><path d="M1 15H30L35 11L39 18L44 15H49Q58 -7 63 12T72 17L78 7L83 15H99"/></svg></span></div>
-          </div>
-          <figcaption class="rig-switch">
-            <span>One on each boot</span>
-            <div role="group" aria-label="Choose your sport for watch positions, questions and the descent"><button type="button" aria-pressed="true" id="board-kit">Snowboard</button><button type="button" id="ski-kit" aria-pressed="false">Skis</button></div>
-            <span id="placement" aria-live="polite">Front &amp; rear</span>
-          </figcaption>
-        </figure>
       </div>
     </section>
     <section class="shell overview" id="questions" aria-labelledby="questions-title-rider">
+      <h2 id="questions-title-rider">What do you want to figure out?</h2>
       <div class="topic-heading">
-        <h2 id="questions-title-rider">What do you want to figure out?</h2>
+        <div class="sport-choice-row">
+          <div class="sport-pair" role="group" aria-label="Choose your sport for watch positions, questions and the descent">
+            <button type="button" aria-pressed="true" id="board-kit">Snowboard</button>
+            <button type="button" aria-pressed="false" id="ski-kit">Skis</button>
+          </div>
+          <span id="placement" aria-live="polite">One watch on each boot · Front &amp; rear</span>
+        </div>
         <div class="feature-links">
           <a href="#coach">Try the ride debrief <span aria-hidden="true">↘</span></a>
           <a href="#web-app">See the web app <span aria-hidden="true">↘</span></a>

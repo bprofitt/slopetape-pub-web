@@ -19,7 +19,7 @@
   let comparing = false, skiing = false;
   const tabs = [id('mount-view'), id('ghost-view')];
   const picks = [id('descent-board'), id('descent-skis')];
-  const header = [id('board-kit'), id('ski-kit')];
+  const overview = [id('board-kit'), id('ski-kit')];
   const local = location.origin !== 'null';
   function sendSport() {
     if (comparing || !local) return;
@@ -41,10 +41,10 @@
     player.src = ghost ? 'mountain/compare.html?v=studio1' : 'mountain/run.html?v=studio1';
   }
   tabs.forEach((b, i) => b.addEventListener('click', () => open(Boolean(i))));
-  // Reuse the header's watch positions, artwork and gear examples. A change
+  // Reuse the overview’s sport selection and boot labels. A change
   // inside the descent does not navigate the iframe or reset its clock.
-  picks.forEach((b, i) => b.addEventListener('click', () => header[i].click()));
-  if (local) header.forEach((b, i) => b.addEventListener('click', () => {
+  picks.forEach((b, i) => b.addEventListener('click', () => overview[i].click()));
+  if (local) overview.forEach((b, i) => b.addEventListener('click', () => {
     skiing = Boolean(i);
     if (comparing) return open(false);
     display();
@@ -52,7 +52,7 @@
   }));
   player.addEventListener('load', sendSport);
   display();
-  if (new URLSearchParams(location.search).get('sport') === 'skis') header[1].click();
+  if (new URLSearchParams(location.search).get('sport') === 'skis') overview[1].click();
   document.querySelectorAll('a[href="#mountain"], [data-ski-target="mountain"]').forEach(link => {
     link.addEventListener('click', () => {
       if (link.hash === '#mountain') open(link.dataset.replay === 'ghost-view');
