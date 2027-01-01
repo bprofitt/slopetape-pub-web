@@ -576,3 +576,20 @@ html:not(.lessons-ready) :is(.rig-switch,.tutor){display:none}
  .hero .actions .primary{padding:11px 8px}
  .hero-copy h1{font-size:8vw}
 }
+
+/* Keep the equipment switch next to the full descent, even on a phone. */
+.deck-head{flex-wrap:wrap}
+.descent-sport:not([hidden]){display:flex;align-items:stretch;gap:3px;padding:2px;border:1px solid #536988;border-radius:8px}
+.descent-sport button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;flex:auto;background:transparent;border:0;border-radius:5px;font-weight:700;font-size:15px;color:#d4dff2;padding:6px 16px;cursor:pointer}
+.descent-sport button::before{content:"";width:9px;height:24px;transform:skewX(-18deg);background:currentColor;border-radius:5px}
+#descent-skis::before{width:3px;box-shadow:6px 0 currentColor;margin-right:6px}
+.descent-sport button:hover{color:white;background:#273957}
+.descent-sport button[aria-pressed=true]{color:var(--ink);background:#ff84c9}
+@media(max-width:940px){
+ .deck-head p{flex-basis:100%}
+}
+@media(max-width:650px){
+ .descent-sport:not([hidden]),.deck-head .deck-tabs{width:100%}
+ .deck-head .deck-tabs button{flex:auto}
+ .descent-sport button{font-size:14px}
+}

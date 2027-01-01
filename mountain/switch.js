@@ -1,22 +1,61 @@
 (() => {
   const id = name => document.getElementById(name);
   const player = id('player');
-  const descentGuide = id('guide').textContent;
-  const buttons = [id('mount-view'), id('ghost-view')];
-  buttons.forEach((button,index) => {
-    button.onclick = () => {
-      if (button.getAttribute('aria-pressed') === 'true') return;
-      buttons.forEach(b => b.setAttribute('aria-pressed', b === button));
-      player.title = index ? 'Turns 53 and 55 with simulated rear foot' : '3D Mountain Replay on the Sutten descent';
-      player.src = index ? 'mountain/compare.html?v=ink2' : 'mountain/run.html?v=sweep1';
-      id('provenance').textContent = index ? 'GPS + front watch · Simulated rear · Estimated lean' : 'Spitzingsee · Real terrain · Simulated ride';
-      id('guide').textContent = index ? 'Choose a peak, then press Play. Drag to rotate in Follow or choose Overlay to see both turns. Teal suggests heel and pink suggests toe. Compare the white GPS line with the amber front boot line. Both start aligned. A widening gap can suggest a skid. A steady gap can also hide a slide.' : descentGuide;
-    };
-  });
+  const board = {
+    title: player.title,
+    label: id('provenance').textContent,
+    guide: id('guide').textContent
+  };
+  const skis = {
+    title: '3D Mountain Replay · Simulated ski descent on Sutten',
+    label: 'Simulated skis · One snowboard boot',
+    guide: 'One snowboard boot sets the rhythm. We mirror and repeat turns 53–55 to simulate both skis. Press Play to follow the trail. The plane and ribbon show simulated lean. Teal marks left turns, pink marks right and white marks the transition.'
+  };
+  const compare = {
+    title: 'Snowboard turns 53 and 55 with simulated rear foot',
+    label: 'Snowboard · GPS + front watch · Simulated rear · Estimated lean',
+    guide: 'Choose a peak, then press Play. Drag to rotate in Follow or choose Overlay to see both turns. Teal suggests heel and pink suggests toe. Compare the white GPS line with the amber front boot line. Both start aligned. A widening gap can suggest a skid. A steady gap can also hide a slide.'
+  };
+  let comparing = false, skiing = false;
+  const tabs = [id('mount-view'), id('ghost-view')];
+  const picks = [id('descent-board'), id('descent-skis')];
+  const header = [id('board-kit'), id('ski-kit')];
+  const local = location.origin !== 'null';
+  function sendSport() {
+    if (comparing || !local) return;
+    player.contentWindow?.postMessage({type:'slopetape-sport', sport:skiing ? 'alpine_ski' : 'snowboard'}, location.origin);
+  }
+  function display() {
+    const info = comparing ? compare : skiing ? skis : board;
+    player.title = info.title;
+    id('provenance').textContent = info.label;
+    id('guide').textContent = info.guide;
+    id('descent-sport').hidden = comparing || !local;
+    picks.forEach((b, i) => b.setAttribute('aria-pressed', String(skiing === Boolean(i))));
+    tabs.forEach((b, i) => b.setAttribute('aria-pressed', String(comparing === Boolean(i))));
+  }
+  function open(ghost) {
+    if (comparing === ghost) return;
+    comparing = ghost;
+    display();
+    player.src = ghost ? 'mountain/compare.html?v=ink2' : 'mountain/run.html?v=ski1';
+  }
+  tabs.forEach((b, i) => b.addEventListener('click', () => open(Boolean(i))));
+  // Reuse the header's watch positions, artwork and gear examples. A change
+  // inside the descent does not navigate the iframe or reset its clock.
+  picks.forEach((b, i) => b.addEventListener('click', () => header[i].click()));
+  if (local) header.forEach((b, i) => b.addEventListener('click', () => {
+    skiing = Boolean(i);
+    if (comparing) return open(false);
+    display();
+    sendSport();
+  }));
+  player.addEventListener('load', sendSport);
+  display();
+  if (new URLSearchParams(location.search).get('sport') === 'skis') header[1].click();
   document.querySelectorAll('a[href="#mountain"], [data-ski-target="mountain"]').forEach(link => {
     link.addEventListener('click', () => {
-      if (link.hash !== '#mountain') return;
-      id(link.dataset.replay === 'ghost-view' ? 'ghost-view' : 'mount-view').click();
+      if (link.hash === '#mountain') open(link.dataset.replay === 'ghost-view');
     });
   });
   new IntersectionObserver(([entry]) => {

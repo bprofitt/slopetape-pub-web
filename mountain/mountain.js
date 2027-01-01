@@ -17,18 +17,74 @@ function gps(t){
  let x=mix(a[1],b[1],u),y=-mix(a[2],b[2],u);
  return [x,y,elevation(x,y)]
 }
-// Only public map geometry is used for this illustrative descent.
-function demo(){
+// Both demos traverse the same public piste at a constant along-piste speed.
+function course(){
  const path=features.filter(([name])=>name==='Sutten-Talabfahrt').sort((a,b)=>b[2].length-a[2].length)[0][2];
- let length=[0],fix=[];
+ const length=[0];
  for(let i=1;i<path.length;i++)length.push(length[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
+ return t=>{
+  const d=t/duration*length.at(-1),i=Math.max(1,length.findIndex(v=>v>=d)),[x,y]=path[i-1],[u,v]=path[i];
+  const f=(d-length[i-1])/(length[i]-length[i-1]);
+  return [mix(x,u,f),mix(y,v,f),Math.atan2(v-y,u-x),f];
+ };
+}
+function demo(){
+ const at=course(),fix=[];
  for(let t=0;t<=duration;t++){
-  let d=t/duration*length.at(-1),i=Math.max(1,length.findIndex(v=>v>=d)),[x,y]=path[i-1],[u,v]=path[i],a=Math.atan2(v-y,u-x);
-  let f=(d-length[i-1])/(length[i]-length[i-1]),offset=7*sin(t*pi/4)*Math.sin(f*pi)**.5;
-  let X=mix(x,u,f)-sin(a)*offset,Y=mix(y,v,f)+cos(a)*offset;
+  const [x,y,a,f]=at(t),offset=7*sin(t*pi/4)*Math.sin(f*pi)**.5;
+  const X=x-sin(a)*offset,Y=y+cos(a)*offset;
   fix.push([t,X,Y,elevation(X,-Y)]);
  }
  return {fix}
+}
+// A single snowboard boot cannot measure a ski track. Use only its 25 Hz
+// turn timing and yaw shape. Each turn sweeps a nominal 60 degrees so turns
+// join at the same heading. Integrate the lateral slope at each midpoint.
+function skiPattern(turns){
+ const hz=25,offsets=[0];
+ if(!Array.isArray(turns)||turns.length!==3)return null;
+ for(const [i,turn] of turns.entries()){
+  if(turn?.n!==53+i||!Array.isArray(turn.yaw)||!turn.yaw.length||
+     turn.duration!==turn.yaw.length/hz||turn.side!==(i===1?'right':'left'))return null;
+  const direction=turn.side==='left'?1:-1;
+  const total=turn.yaw.reduce((s,v)=>s+Math.abs(v),0);
+  if(!Number.isFinite(total)||!total)return null;
+  let phase=0;
+  for(const yaw of turn.yaw){
+   const step=Math.abs(yaw)/total;
+   offsets.push(offsets.at(-1)+direction*Math.tan((2*phase+step-1)*pi/6));
+   phase+=step;
+  }
+ }
+ // Mirror turns 53–55 to alternate direction and cancel cross-piste drift.
+ // Centre the join and limit the whole pattern to seven metres either side.
+ const n=offsets.length-1,centre=offsets[n]/2;
+ const scale=7/Math.max(...offsets.map(v=>Math.abs(v-centre)));
+ return t=>{
+  const k=t*hz%(2*n),u=k%n,i=Math.floor(u);
+  return (mix(offsets[i],offsets[i+1],u-i)-centre)*scale*(k<n?1:-1);
+ };
+}
+function skiDemo(){
+ const lateral=skiPattern(window.turnReview?.turns);
+ if(!lateral)return null;
+ const at=course(),fix=[];
+ // Round the polyline corners with a moving mean before applying the
+ // cross-piste displacement. Map y points south, so left is (+dy, -dx).
+ for(let i=0;i<=duration*samplesPerSecond;i++){
+  const t=i/samplesPerSecond,span=Math.min(2,t,duration-t);
+  const [a,b]=at(t-span),[c,d]=at(t+span);
+  if(!span){fix.push([t,a,b,elevation(a,-b)]);continue}
+  let x=0,y=0;
+  for(let k=-4;k<=4;k++){
+   const [u,v]=at(t+k*span/4);
+   x+=u;y+=v;
+  }
+  const offset=lateral(t)*(.5-.5*cos(span*pi/2))/Math.hypot(c-a,d-b);
+  const X=x/9+(d-b)*offset,Y=y/9-(c-a)*offset;
+  fix.push([t,X,Y,elevation(X,-Y)]);
+ }
+ return {fix,ski:true};
 }
 // Everything below is driven by the simulated route, including edge choice.
 // For forward regular riding a left bend lowers the heel (+j). deckFrame's
@@ -42,9 +98,10 @@ function descentSample(t,position=gps(t)){
  const change=bearing(t+.8,.9)-bearing(t-.8,.9);
  const bend=Math.atan2(sin(change),cos(change));
  const lean=30*Math.tanh(1.7*bend);
- const edge=lean>7?'Heel':lean< -7?'Toe':'Transition';
- const color=edge==='Heel'?'#13ebc9':edge==='Toe'?'#ff3898':'#f6fbff';
- return {position,heading:bearing(t,.9)*180/pi,roll:-lean,edge,color,rate:Math.abs(bend)*180/(1.6*pi),
+ const ski=ride.ski===true;
+ const edge=lean>7?(ski?'Left':'Heel'):lean< -7?(ski?'Right':'Toe'):'Transition';
+ const color=lean>7?'#13ebc9':lean< -7?'#ff3898':'#f6fbff';
+ return {ski,position,heading:bearing(t,.9)*180/pi,roll:-lean,edge,color,rate:Math.abs(bend)*180/(1.6*pi),
          dx:(elevation(x+4,y)-elevation(x-4,y))/8,dy:(elevation(x,y+4)-elevation(x,y-4))/8};
 }
 const enabled=id=>$(id).getAttribute('aria-pressed')==='true';
@@ -97,8 +154,8 @@ function wake(current){
    poly([l,u],'#112849',3.6);poly([r,v],'#112849',3.6);
   }
   for(const {l,r,u,v,color,edge} of strips){
-   poly([l,u],color,edge==='Heel'?2.8:1.2);
-   poly([r,v],color,edge==='Toe'?2.8:1.2);
+   poly([l,u],color,edge==='Heel'||edge==='Left'?2.8:1.2);
+   poly([r,v],color,edge==='Toe'||edge==='Right'?2.8:1.2);
   }
  }
  if(trail){
@@ -256,7 +313,7 @@ function draw(){
   dot(g,proj(point),10,'#10182d');dot(g,proj(point),7,wardrobe[character.value].shell[0]);
  }
  $('time').textContent=clock(time);$('seek').value=time;$('seek').setAttribute('aria-valuetext',clock(time));
- $('altitude').textContent='Sutten · '+Math.round(point[2])+' m';
+ $('altitude').textContent=sport==='alpine_ski'&&!current.ski?'Skis unavailable · Snowboard':'Sutten · '+Math.round(point[2])+' m'+(current.ski?' · Skis':'');
  $('edge').textContent='Simulated · '+current.edge+' '+Math.round(Math.abs(current.roll))+'°';
  $('edge').style.color=current.color;
 }
@@ -277,10 +334,30 @@ function orbit(yaw,tilt){
  pitch=clamp(pitch+tilt,.4,pi/2);
  rerender();
 }
-function init(){
- ride.samples=Array.from({length:duration*samplesPerSecond+1},(_,i)=>descentSample(i/samplesPerSecond));
+let sport='snowboard',boardRide,skiRide;
+function chooseSport(value){
+ if(value!=='snowboard'&&value!=='alpine_ski')return;
+ sport=value;
+ // The parent can send the selection before the height grid has loaded.
+ if(!boardRide)return;
+ const next=sport==='alpine_ski'?(skiRide??=skiDemo())||boardRide:boardRide;
+ $('equipment').value=next.ski?'alpine_ski':'snowboard';
+ if(next===ride&&ride.samples)return draw();
+ ride=next;
+ ride.samples??=Array.from({length:duration*samplesPerSecond+1},(_,i)=>descentSample(i/samplesPerSecond));
  let profile=ride.fix.map(([t,x,y,z])=>[t*1000/duration,47-(z-980)*.088].join(',')).join(' ');
  document.querySelector('svg').innerHTML='<polyline points="'+profile+'" fill="none" stroke="#27e2c6" stroke-width="2.5" vector-effect="non-scaling-stroke"/>';
+ rerender();
+}
+window.addEventListener('message',e=>{
+ if(window.parent!==window&&e.source===window.parent&&location.origin!=='null'&&e.origin===location.origin&&e.data?.type==='slopetape-sport')
+  chooseSport(e.data.sport);
+});
+function init(){
+ boardRide=ride;
+ chooseSport(sport);
+ $('equipment').hidden=window.parent!==window;
+ $('equipment').onchange=()=>chooseSport($('equipment').value);
  for(let m of ['whole','all','above','follow','reset'])$(m).onclick=()=>reset(m==='reset'?'follow':m);
  for(const id of ['plane','trail','ribbon'])$(id).onclick=()=>{$(id).setAttribute('aria-pressed',!enabled(id));draw()};
  $('layers').onchange=rerender;

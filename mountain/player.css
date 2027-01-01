@@ -92,6 +92,7 @@ footer{text-align:center;padding:6px}footer a{color:white;padding:5px}
 .descent .layers{position:static;min-height:44px;background:transparent}
 .descent #tele{display:grid;gap:2px;font-variant-numeric:tabular-nums}
 .descent #altitude{font-size:12px;color:#c6d5e8}
+.descent #equipment{margin-right:8px;min-height:36px}
 @media(max-width:850px){
  .descent .cams,.descent .overlays{top:7px;padding:3px}
  .descent .cams{left:7px}
@@ -99,6 +100,8 @@ footer{text-align:center;padding:6px}footer a{color:white;padding:5px}
  .descent .cams button,.descent .overlays>*{font-size:12px;min-height:36px;padding:0 7px}
 }
 @media(max-width:600px){
+ .descent footer{font-size:11px}
+ .descent #equipment{margin-right:2px;padding:0 4px}
  .descent .overlays{top:52px;left:7px;right:auto}
  .descent #tele{padding:5px 8px;font-size:12px}
  .descent #altitude{font-size:11px}

@@ -13,14 +13,14 @@
   <title>SlopeTape — Invite-only beta for snowboarders and skiers</title>
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="stylesheet" href="brand.css">
-  <link rel="stylesheet" href="styles.css?v=crew1">
+  <link rel="stylesheet" href="styles.css?v=ski1">
   <script defer src="assets/field-motion.js"></script>
   <script defer src="turns.js"></script>
   <script defer src="review.js"></script>
   <script defer src="gallery.js?v=heading1"></script>
   <script defer src="lessons.js?v=crew1"></script>
   <script defer src="app.js?v=crew1"></script>
-  <script defer src="mountain/switch.js?v=sweep1"></script>
+  <script defer src="mountain/switch.js?v=ski1"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -55,7 +55,7 @@
           </div>
           <figcaption class="rig-switch">
             <span>One on each boot</span>
-            <div role="group" aria-label="Choose your sport for watch positions and questions"><button type="button" aria-pressed="true" id="board-kit">Snowboard</button><button type="button" id="ski-kit" aria-pressed="false">Skis</button></div>
+            <div role="group" aria-label="Choose your sport for watch positions, questions and the descent"><button type="button" aria-pressed="true" id="board-kit">Snowboard</button><button type="button" id="ski-kit" aria-pressed="false">Skis</button></div>
             <span id="placement" aria-live="polite">Front &amp; rear</span>
           </figcaption>
         </figure>
@@ -88,7 +88,7 @@
       <div class="shell">
         <div class="summit-intro">
           <h2 id="mountain-title">Replay your run</h2>
-          <p>Follow a simulated ride down the real piste at Spitzingsee. Then line up two recorded turns on an illustrative slope. Where would you start setting up for the next one?</p>
+          <p>Follow the same piste on a snowboard or skis. Where would you set up for the next bend? Then line up two recorded snowboard turns and compare your timing.</p>
         </div>
         <div class="replay-crew" hidden>
           <div class="crew-heading">
@@ -108,14 +108,18 @@
               <button id="mount-view" aria-pressed="true">Full descent</button>
               <button id="ghost-view" aria-pressed="false">Compare 53 + 55</button>
             </div>
-            <p id="provenance" aria-live="polite">Spitzingsee · Real terrain · Simulated ride</p>
+            <div class="descent-sport" id="descent-sport" role="group" aria-label="Full descent equipment" hidden>
+              <button type="button" id="descent-board" aria-pressed="true" aria-controls="player">Snowboard</button>
+              <button type="button" id="descent-skis" aria-pressed="false" aria-controls="player">Skis</button>
+            </div>
+            <p id="provenance" aria-live="polite">Spitzingsee · Simulated snowboard run</p>
           </div>
-          <iframe id="player" src="mountain/run.html?v=sweep1" title="3D Mountain Replay on the Sutten descent" allowfullscreen></iframe>
+          <iframe id="player" src="mountain/run.html?v=ski1" title="3D Mountain Replay · Simulated snowboard descent on Sutten" allowfullscreen></iframe>
         </div>
         <div class="deck-guide"><p id="guide">Press Play to follow the rider. The plane tips with the board. The trail marks the path and the ribbon shows how the tilt changed. Teal shows heel, pink shows toe and white shows the transition. Drag to rotate or pinch to zoom.</p>
           <a href="#demo">Compare these turns</a></div>
         <details class="credits"><summary>About the replay · DGM1 © Bayerische Vermessungsverwaltung · Map © OpenStreetMap contributors</summary>
-          <p>Full descent follows the mapped Sutten-Talabfahrt in grey. The turns, lean angles and edge changes are simulated for a regular rider travelling forwards. The elevation profile comes from the ground model. Blue lines show pistes and dark lines show lifts. Use Plane, Trail and Ribbon to hide or show each layer. Switch to Overhead to see the path you’ve travelled so far.</p>
+          <p>Full descent follows the mapped Sutten-Talabfahrt in grey. The snowboard run simulates a regular rider travelling forwards. For skis, we use the rhythm and rotation of one snowboard boot through turns 53–55. We mirror and repeat that pattern down the piste. The ski line, both skis and their tilt are simulated. No ski motion was recorded. The elevation profile comes from the ground model. Blue lines show pistes and dark lines show lifts. Use Plane, Trail and Ribbon to hide or show each layer. Switch to Overhead to see the path you’ve travelled so far.</p>
           <p>In Compare 53 + 55, did the board turn faster than the path? The white pointer follows GPS travel. The amber pointer adds up front boot rotation from the same starting direction. Positive values mean left. The gap shows how their directions changed relative to each other. The boot can flex and the GPS fixes are two seconds apart. Neither pointer measures grip.</p>
           <p>Compare 53 + 55 uses an anonymised snowboard recording. The two left turns share a start, heading and scale. The diamonds mark estimated positions at peak front-boot rotation. The solid graph shows front-boot rotation speed. The dashed copy follows 320 ms later on turn 53 and 40 ms later on turn 55. Turn 54 has no rear trace. The plane uses walking motion as a reference for front-boot lean. The ribbon sweeps out the plane already travelled. Assuming regular stance and riding forwards, a left bend suggests heel (teal) and a right bend suggests toe (pink). White means the boot is near upright or its lean and the estimated bend disagree. Between GPS fixes, the front watch’s accelerometer and gyroscope help estimate the direction of travel. The board faces along that path for illustration, even when it may have skidded. The white gauge follows the front foot and the amber gauge follows the simulated rear foot. The watch cannot confirm which edge touched the snow or how far the board tipped against the slope.</p>
           <p>Terrain © <a href="https://geodaten.bayern.de/opengeodata/OpenDataDetail.html?pn=dgm1">Bayerische Vermessungsverwaltung, DGM1</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Cropped, averaged to 10 m and shaded. Pistes and lifts © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a href="mountain/trails.json">Adapted map data</a>.</p>
@@ -544,7 +548,7 @@
         <details><summary>Which devices can I use?</summary><p>Watch testing has focused on Samsung Galaxy Watch4 models. The review runs on Android and Linux. The screens here are from Linux. Interactive practice is desktop only. Phones focus on recorded replay and review. The <a href="#roadmap">iOS app is planned</a>. We’ll publish a supported-device list with the release.</p></details>
         <details><summary>What can the watches actually measure?</summary><p>They record rotation and acceleration. With motion analysis enabled, SlopeTape can estimate turn timing, heel or toe on a snowboard, or left and right turns on skis. A short, calibrated stationary exercise can estimate board tilt. A moving descent still needs a reliable reference to the snow. Grip, pressure and fall causes remain open questions.</p></details>
         <details><summary>Do I need GPS or a phone on the slope?</summary><p>The watch can record motion on its own. GPS is optional and requires your permission. Use a GPX file to review the route. Standard watch transfers leave GPS on the watch. Adding watch GPS or motion to Mountain Replay requires a separate opt-in.</p></details>
-        <details><summary>Is this a real run?</summary><p>The full descent is a simulated ride on real Bavarian terrain. Choose Compare 53 + 55 to see an actual recording from one front boot, paired with GPS. The two examples are separate.</p></details>
+        <details><summary>Is this a real run?</summary><p>Both full descents are simulations on real Bavarian terrain. The ski run borrows the rhythm of three turns recorded on one snowboard boot. Choose Compare 53 + 55 for the original front-boot motion and GPS. The rear boot is simulated.</p></details>
         <details><summary>How do I keep my recordings private?</summary><p>Record, transfer and review locally. You choose whether to export. Check the contents before sharing a file, especially if it includes a route or timestamps.</p></details>
       </div>
     </section>
