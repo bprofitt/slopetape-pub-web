@@ -199,21 +199,41 @@
     }
   }));
   cue.addEventListener('ended',stopCue);
+  // Keep the full reel playable without scripts. Standalone clips start at
+  // frame zero, even on a static server without byte-range support.
+  const reel = id('practice-reel');
+  const shots = document.querySelector('.reel-shots');
+  const buttons = [...shots.querySelectorAll('[data-clip]')];
+  const label = reel.getAttribute('aria-label');
+  const fallback = reel.querySelector('a');
+  buttons.forEach((button,index) => button.addEventListener('click',() => {
+    if (button.getAttribute('aria-pressed')==='true') {
+      reel.currentTime = 0;
+    } else {
+      reel.poster = button.dataset.cover;
+      reel.src = fallback.href = button.dataset.clip;
+      reel.setAttribute('aria-label', index ? 'Desktop game · '+button.textContent : label);
+      choose(buttons,index);
+    }
+    reel.play().catch(() => { /* Keep native controls for manual playback. */ });
+  }));
+  shots.hidden = false;
   document.addEventListener('visibilitychange',() => {
-    if (document.hidden) {stopCue(); clip.pause();}
+    if (document.hidden) {stopCue(); clip.pause(); reel.pause();}
   });
   const practice = id('practice');
-  practice.querySelector('details').addEventListener('toggle',event => {
+  id('cues').addEventListener('toggle',event => {
     if (!event.currentTarget.open) stopCue();
   });
   if ('IntersectionObserver' in window) {
     const guard = new IntersectionObserver(entries => {
       for (const entry of entries) if (!entry.isIntersecting) {
         if (entry.target===practice) stopCue();
-        else clip.pause();
+        else entry.target.pause();
       }
     });
     guard.observe(practice);
     guard.observe(clip);
+    guard.observe(reel);
   }
 })();

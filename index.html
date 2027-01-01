@@ -13,7 +13,7 @@
   <title>SlopeTape — Invite-only beta for snowboarders and skiers</title>
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="stylesheet" href="brand.css">
-  <link rel="stylesheet" href="styles.css?v=studio1">
+  <link rel="stylesheet" href="styles.css?v=carve1">
   <script defer src="assets/field-motion.js"></script>
   <script defer src="turns.js"></script>
   <script defer src="review.js"></script>
@@ -21,7 +21,7 @@
   <script defer src="lessons.js?v=crew1"></script>
   <script defer src="app.js?v=crew1"></script>
   <script defer src="assets/ride-examples.js?v=1"></script>
-  <script defer src="debrief.js?v=1"></script>
+  <script defer src="debrief.js?v=carve1"></script>
   <script defer src="mountain/switch.js?v=studio1"></script>
 </head>
 <body id="top">
@@ -256,11 +256,11 @@
           <a class="more-story" href="#mountain">Try the tracking cameras</a>
         </div>
         <figure>
-          <video id="ski-clip" controls playsinline muted preload="none" width="960" height="540" poster="assets/private-replay.webp" aria-label="Eight-second private ski replay example" aria-describedby="ski-clip-caption">
-            <source src="assets/private-replay.mp4" type="video/mp4">
-            <a href="assets/private-replay.mp4">Watch the ski replay clip</a>
+          <video id="ski-clip" controls playsinline muted preload="none" width="960" height="540" poster="assets/private-replay.webp?v=carve1" aria-label="Eight-second private ski replay example" aria-describedby="ski-clip-caption">
+            <source src="assets/private-replay.mp4?v=carve1" type="video/mp4">
+            <a href="assets/private-replay.mp4?v=carve1">Watch the ski replay clip</a>
           </video>
-          <figcaption id="ski-clip-caption">Volt in Trackside view · Simulated skis with trails enabled. The rider and equipment flex illustrate the movement.</figcaption>
+          <figcaption id="ski-clip-caption">Volt in Sky follow view · Four linked turns on simulated skis. Each ski leaves its own ribbon, with teal on its left edge and pink on its right.</figcaption>
         </figure>
       </article>
     </section>
@@ -631,6 +631,11 @@
           <h2 id="practice-title">Can I practise this at home?</h2>
           <p>Open a turn from your debrief and ride the approach again. Race your own GPS ghost through the bend or follow the whole run. Save the section as a <b>practice zone</b> with a goal, gear and snow conditions.</p>
           <p>Use your keyboard or two watches in <b>Game mode</b>. Link four turns, limit skidding or try a drill suggested by your recording. Adaptive challenges change difficulty when you retry. Game scores stay out of your ride history.</p>
+          <details class="practice-extra">
+            <summary>How do I try the boardslide?</summary>
+            <p>In the desktop game, choose a snowboard and press <b>P</b> for the park. Line up straight and hold <b>X</b> before reaching the box. The rider jumps and turns 90° in the air. Keep holding through the slide and balance with the steering controls. The rider pops off the end, turns back and lands pointing downhill.</p>
+            <p>Press <b>1</b> for tilt planes, <b>2</b> for snow trails and <b>3</b> for motion ribbons. A white ribbon follows the jump. The track in the snow stops at takeoff and starts again on landing. Press <b>B</b> to change riders.</p>
+          </details>
           <details class="practice-extra" id="cues">
             <summary>Hear the indoor practice cues</summary>
             <p>Press a button for a short sample from the Linux game. Speech is off by default. Choose drill feedback or a rhythm cue, and press <b>N</b> to mute. Cues stop when you pause, brake or lose fresh watch input.</p>
@@ -650,11 +655,17 @@
           </details>
         </div>
         <figure>
-          <video controls playsinline preload="none" width="960" height="540" poster="assets/freestyle.webp" aria-label="Desktop practice demo with four riders on a simulated alpine course" aria-describedby="clip-caption">
-            <source src="assets/freestyle.mp4" type="video/mp4">
-            <a href="assets/freestyle.mp4">Watch the practice clip</a>
+          <video id="practice-reel" controls playsinline muted preload="none" width="960" height="540" poster="assets/freestyle.webp?v=carve1" aria-label="Desktop game with wide snowboard carves, a 90-degree boardslide and linked ski turns" aria-describedby="clip-caption">
+            <source src="assets/freestyle.mp4?v=carve1" type="video/mp4">
+            <a href="assets/freestyle.mp4?v=carve1">Watch the practice clip</a>
           </video>
-          <figcaption id="clip-caption">Tide, Flare, Volt and Ember in the Linux desktop game. Press B to change riders. This silent clip uses scripted inputs and simulated snow.</figcaption>
+          <div class="reel-shots" role="group" aria-label="Choose a desktop game clip" hidden>
+            <button type="button" data-clip="assets/freestyle.mp4?v=carve1" data-cover="assets/freestyle.webp?v=carve1" aria-controls="practice-reel" aria-pressed="true">Full reel</button>
+            <button type="button" data-clip="assets/freestyle-board.mp4" data-cover="assets/freestyle-board.webp" aria-controls="practice-reel" aria-pressed="false">Snowboard</button>
+            <button type="button" data-clip="assets/freestyle-park.mp4" data-cover="assets/freestyle-park.webp" aria-controls="practice-reel" aria-pressed="false">Boardslide</button>
+            <button type="button" data-clip="assets/freestyle-ski.mp4" data-cover="assets/freestyle-ski.webp" aria-controls="practice-reel" aria-pressed="false">Skis</button>
+          </div>
+          <figcaption id="clip-caption">Tide links wide carves. Flare pops onto the box, slides sideways and jumps back into line. Volt switches edges on both skis. Filmed in the Linux game with scripted inputs and simulated snow. The boardslide plays at 60% speed.</figcaption>
         </figure>
       </div>
     </section>

@@ -177,6 +177,11 @@ canvas{display:block;width:100%;height:clamp(170px,16vw,226px)}
 .practice p+p,.section-body p+p{margin-top:15px}
 .practice figure{margin:0;min-width:0}
 .practice video{display:block;width:100%;height:auto;background:black}
+.reel-shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:8px}
+.reel-shots button{min-height:44px;padding:8px 3px;border:1px solid #485b7b;border-radius:5px;background:#1a2a46;color:var(--paper);font-size:clamp(.88rem,1.5vw,1rem);font-weight:bold;cursor:pointer}
+.reel-shots button:hover{border-color:var(--bright-teal)}
+.reel-shots button[aria-pressed=true]{background:var(--bright-teal);color:var(--ink);border-color:var(--bright-teal)}
+@media(max-width:510px){.reel-shots{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .practice figcaption{font-size:.9rem;line-height:1.5;color:var(--dark-muted);margin-top:12px}
 .content-section{display:grid;grid-template-columns:1fr 1.6fr;gap:5%}
 .section-body .lead{font-size:1.2rem;color:var(--ink)}
