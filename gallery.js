@@ -49,7 +49,7 @@
   function linkedQuestion() {
     const key = location.hash.slice(1);
     if (['timing','angle','grip','edge'].includes(key)) select(key);
-    if (['ski-timing','how'].includes(key)) document.getElementById(key).open = true;
+    if (['ski-timing','how','protected','cues'].includes(key)) document.getElementById(key).open = true;
   }
   section.hidden = false;
   select('timing');

@@ -133,22 +133,28 @@ function proj([x,y,z]){
  x-=center[0];y-=center[1];z-=center[2];
  return [W*.5+scale*(x*cos(angle)-y*sin(angle)),cy-scale*((x*sin(angle)+y*cos(angle))*sin(pitch)+z*cos(pitch))];
 }
+function singleView(m){
+ return m==='rider'||trackingView(m);
+}
 function camera(){
- if(mode==='rider'||mode==='chase'){
+ if(singleView(mode)){
   let v=ghost?focus:active();
   const f=local(v);
   center=v.pos(f);
   scale=Math.min(W*.32,H*(mode==='rider'?.315:.23))*zoom;
-  cy=H*(mode==='chase'?.605:.696);
+  cy=H*(mode==='rider'?.696:mode==='sky'?.53:.605);
   if(W<=600 && H<250){
    // Reserve the camera and Linked controls in a short embedded view.
-   scale=Math.min(scale,Math.max(1,H-77)/1.98*zoom);cy=H*.61;
+   cy=H*(mode==='sky'?.51:.61);
+   scale=Math.min(scale,Math.max(1,cy-47)/1.78*zoom);
   }else if(W<=850 && H<325){
    // In tablet width the cameras still sit above the rider's helmet.
    scale=Math.min(scale,Math.max(1,H-91)/2.13*zoom);cy=H*.68;
   }
-  if(mode==='chase'){
-   angle=pi/2-pose(v).heading*pi/180+orbitOffset;
+  if(mode!=='rider'){
+   const a=ghost?v.pos(0):turns[0].pos(0),b=ghost?v.pos(1):turns.at(-1).pos(1);
+   const heading=mode==='chase'?pose(v).heading*pi/180:Math.atan2(b[1]-a[1],b[0]-a[0]);
+   angle=sightline(mode,heading)+orbitOffset;
   }
   return
  }
@@ -169,7 +175,7 @@ function gradient(y,h,c,d){let b=g.createLinearGradient(0,y,0,h);b.addColorStop(
 // A hand-inked horizon for the anonymised turn clips. Its relief is
 // decorative only. The separate full descent uses the surveyed ground.
 function horizon(){
- return mode==='top'?0:clamp(.325-.204*pitch,.035,.28)*H;
+ return mode==='top'||mode==='sky'?0:clamp(.325-.204*pitch,.035,.28)*H;
 }
 function scenery(){
  const sky=horizon();
@@ -217,7 +223,7 @@ function scenery(){
   poly([floor(-120,d),floor(190,d)],i%5?'#ffffff44':'#ffffff98',i%5?1:1.75);
  }
  g.restore();
- if(mode==='rider'||mode==='chase')return;
+ if(singleView(mode))return;
  g.save();
  const trees=[];
  for(let i=0;i<130;i++){
@@ -275,7 +281,7 @@ function peak(v){
 function sample(a,i){i=clamp(i,0,a.length-1);return mix(a[Math.floor(i)],a[Math.ceil(i)],i%1)}
 let orbitOffset=0;
 function displaySize(){
- return mode==='chase'||mode==='rider'?1:clamp((ghost?36:28)/scale,1,ghost?3:5);
+ return singleView(mode)?1:clamp((ghost?36:28)/scale,1,ghost?3:5);
 }
 // The GPS-anchored motion path supplies travel heading. Yaw rate stays on the gauges.
 // The walking-derived polarity is positive on the regular heelside bends.
@@ -354,7 +360,7 @@ function readout(v){
 function draw(){
  if(!W||!H||!views||!canvas.width||!canvas.height)return;
  camera();scenery();g.save();
- const single=mode==='chase'||mode==='rider';
+ const single=singleView(mode);
  if(single){g.beginPath();g.rect(0,horizon()*1.12,W,H);g.clip()}
  const visible=single&&ghost?[focus]:views;
  visible.forEach(trail);
@@ -365,21 +371,26 @@ function draw(){
  if(ghost&&!single)views.forEach(turnNumber);
  (single?[v]:ghost?views:[active()]).forEach(rider);
  readout(v);
+ indicateSlow(phase*seconds,windows);
  $('seek').value=phase*10000;$('seek').setAttribute('aria-valuetext',ghost?Math.round(phase*100)+' percent':(phase*11.76).toFixed(2)+' seconds');$('time').textContent=ghost?(phase*100).toFixed(1)+'%':(phase*11.76).toFixed(1)+' s';
 
 }
 function setCamera(m){
- $('ghost').setAttribute('aria-pressed',ghost&&m!=='chase'&&m!=='rider');
- mode=m;orbitOffset=-.77;angle=m==='rider'?-.54:m==='top'?0:ghost?-.34:-.12;pitch=m==='rider'?.31:m==='top'?pi/2:m==='chase'?.59:.77;zoom=1;
+ $('ghost').setAttribute('aria-pressed',ghost&&!singleView(m));
+ mode=m;$('camera').value=m;orbitOffset=m==='chase'?-.77:0;angle=m==='rider'?-.54:m==='top'?0:ghost?-.34:-.12;pitch=m==='rider'?.31:m==='top'||m==='sky'?pi/2:m==='chase'||m==='face'?.59:m==='side'?.47:.77;zoom=1;
  ['rider','orbit','top','chase'].forEach(id=>$(id).setAttribute('aria-pressed',m===id));draw()
 }
 let raf;function pause(){
  cancelAnimationFrame(raf);
  playing=false;$('play').textContent='▶';$('play').setAttribute('aria-label','Play')
 }
+let seconds,windows;
 function setup(compare){
  pause();initial=true;ghost=compare;focus=turns[0];views=ghost?[turns[0],turns[2]]:turns;phase=ghost?.47:.38;
  $('ghost').setAttribute('aria-pressed',ghost);$('run').setAttribute('aria-pressed',!ghost);
+ // In overlay, map each measured peak to the primary turn's phase clock.
+ seconds=ghost?turns[0].duration:turns.at(-1).start+turns.at(-1).duration;
+ windows=slowWindows(views.map(v=>ghost?seconds*v.pt/v.duration:v.start+v.pt),seconds);
  $('rows').replaceChildren();let svg='';
  for(let v of views){
   let b=document.createElement('button');b.className='card';b.style.setProperty('--c',v.color);
@@ -401,10 +412,12 @@ function setup(compare){
 }
 function tick(now){
  if(!playing)return;
- phase=Math.min(1,phase+(now-last)*Number($('speed').value)/(ghost?4240:11760));last=now;draw();
+ phase=Math.min(1,advanceReplay(phase*seconds,Math.max(0,(now-last)/1000),$('speed').value,windows)/seconds);last=now;draw();
  if(phase===1)pause();else raf=requestAnimationFrame(tick)
 }
 $('play').onclick=()=>{if(playing)return pause();if(initial||phase>=1)phase=0;initial=false;playing=true;last=performance.now();$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','Pause');raf=requestAnimationFrame(tick)};
+$('camera').onchange=()=>setCamera($('camera').value);
+$('speed').onchange=()=>indicateSlow(phase*seconds,windows);
 $('seek').oninput=e=>{pause();initial=false;phase=e.target.value/10000;draw()};
 for(const id of ['plane','ribbon'])$(id).onclick=()=>{$(id).setAttribute('aria-pressed',$(id).getAttribute('aria-pressed')!=='true');draw()};
 $('ghost').onclick=()=>{if(!ghost)setup(true);setCamera('orbit')};$('run').onclick=()=>setup(false);
@@ -417,8 +430,8 @@ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);touch.set(e.point
 canvas.onpointermove=e=>{
  let prev=touch.get(e.pointerId);if(!prev)return;
  if(touch.size===2){let d=dist();touch.set(e.pointerId,e);magnify(dist()/Math.max(1,d));return}
- if(mode==='chase')orbitOffset+=(e.x-prev.x)*.009;else angle+=(e.x-prev.x)*.009;pitch=clamp(pitch+(e.y-prev.y)*.007,.27,pi/2);
- if(mode!=='rider'&&mode!=='chase')mode='orbit';['rider','orbit','top','chase'].forEach(id=>$(id).setAttribute('aria-pressed',mode===id));
+ if(trackingView(mode))orbitOffset+=(e.x-prev.x)*.009;else angle+=(e.x-prev.x)*.009;pitch=clamp(pitch+(e.y-prev.y)*.007,.27,pi/2);
+ if(!singleView(mode)){mode='orbit';$('camera').value=mode}['rider','orbit','top','chase'].forEach(id=>$(id).setAttribute('aria-pressed',mode===id));
  touch.set(e.pointerId,e);draw()
 };
 canvas.onlostpointercapture=e=>touch.delete(e.pointerId);
@@ -430,6 +443,6 @@ canvas.onkeydown=e=>{
  if(!e.key.startsWith('Arrow'))return;
  e.preventDefault();if(mode==='top')setCamera('orbit');
  const step=e.key==='ArrowRight'?.12:e.key==='ArrowLeft'?-.12:0;
- if(mode==='chase')orbitOffset+=step;else angle+=step;
+ if(trackingView(mode))orbitOffset+=step;else angle+=step;
  pitch=clamp(pitch+(e.key==='ArrowUp'?.12:e.key==='ArrowDown'?-.12:0),.27,pi/2);draw()
 };

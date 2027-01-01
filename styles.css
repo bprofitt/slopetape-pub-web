@@ -593,3 +593,124 @@ html:not(.lessons-ready) :is(.rig-switch,.tutor){display:none}
  .deck-head .deck-tabs button{flex:auto}
  .descent-sport button{font-size:14px}
 }
+
+/* The debrief presents one rider question next to its source. */
+.topic-heading,.debrief-title,.plot-top,.motion-plot label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.topic-heading{align-items:baseline;flex-wrap:wrap;margin-bottom:20px}
+.topic-heading h2{margin-bottom:0}
+.topic-heading a,.more-story,.debrief summary{color:var(--teal);font-weight:bold;cursor:pointer}
+.topic-heading a{white-space:nowrap}
+.camera-note{font-size:.92rem;color:#c5d5eb;margin:12px 0}
+.debrief{position:relative;padding-block:clamp(34px,4.6vw,64px);border-bottom:1px solid var(--line)}
+.debrief [hidden]{display:none}
+.debrief-title{flex-wrap:wrap}
+.sport-pair,.plot-picks,.cue-picks{display:flex;gap:6px;flex-wrap:wrap}
+.sport-pair{background:#e2e8f4;border-radius:6px;padding:4px}
+.sport-pair button,.plot-picks button,.cue-picks button{background:transparent;color:inherit;padding:8px 14px;min-height:44px;font-size:.95rem;font-weight:bold;border:0;border-radius:4px;cursor:pointer}
+.sport-pair button[aria-pressed=true]{color:var(--paper);background:var(--ink)}
+.debrief-nav{display:flex;margin-top:24px;border-bottom:1px solid var(--line);gap:clamp(8px,2.4vw,36px)}
+.debrief-nav a{font-weight:bold;padding:11px 1px;color:var(--muted);border-bottom:4px solid transparent;text-decoration:none}
+.debrief-nav a[aria-current],.debrief-nav a:hover{color:var(--teal);border-color:var(--teal)}
+.debrief-panel{display:grid;grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);gap:clamp(25px,5vw,76px);margin-top:30px}
+.debrief-panel h3{font:italic 700 clamp(1.95rem,3vw,2.65rem)/1.07 var(--display);letter-spacing:-.014em;text-wrap:balance}
+.debrief-panel p:not(.plot-meta,.plot-foot),.debrief-panel details,.ask-pick{margin-top:16px}
+.debrief-panel p:not(.plot-meta,.plot-foot){font-size:clamp(1rem,1.19vw,1.1rem)}
+.debrief-panel .coach-answer{padding-left:16px;border-left:4px solid var(--bright-teal)}
+.debrief summary,.practice-extra summary{padding:9px 0}
+.debrief-panel details p:not(.plot-meta,.plot-foot){font-size:1rem;color:var(--muted);margin:7px 0 12px}
+.debrief-panel figure{margin:0}
+.debrief-panel video{display:block;width:100%;height:auto;border-radius:10px;background:var(--ink)}
+.debrief-panel figcaption{font-size:.93rem;color:var(--muted);margin-top:10px}
+.more-story{display:inline-block;padding-block:7px}
+.ask-pick label{display:block;font-size:.9rem;font-weight:bold;margin-bottom:6px}
+.ask-pick select{width:100%;padding:11px 7px;border-radius:5px;border:1px solid #72819c;background:white;color:var(--ink);font:inherit;font-weight:bold;cursor:pointer}
+.ask-pick select:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.motion-plot{align-self:start;padding:clamp(16px,2vw,28px);background:var(--ink);border-radius:10px;color:var(--paper);font-variant-numeric:tabular-nums}
+.motion-plot :focus-visible{outline:3px solid #fcb751;outline-offset:3px}
+.plot-top{flex-wrap:wrap}
+.plot-top>b{font:italic 700 1.7rem/1.1 var(--display)}
+.plot-top>span{font-size:.92rem}
+.plot-meta,.plot-foot,.plot-top>span,.motion-plot label{color:#c3d2e7}
+.plot-meta,.plot-foot{font-size:.92rem;line-height:1.45;margin-top:10px}
+.plot-picks button,.cue-picks button{background:#273957;border:1px solid #506486;padding-inline:12px}
+.plot-picks button[aria-pressed=true],.cue-picks button[aria-pressed=true]{color:var(--ink);background:var(--bright-teal);border-color:var(--bright-teal)}
+.plot-picks button:hover,.passes button:hover,.cue-picks button:hover{border-color:var(--bright-teal)}
+.trace svg{display:block;width:100%;overflow:visible;margin:15px 0 6px}
+.trace text{fill:#c3d2e7;font:16px var(--body)}
+.trace .gridline{stroke:#3d5069;stroke-width:1}
+.trace .signal{fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;stroke:var(--bright-teal)}
+.trace .signal-1{stroke:#ff65b5;stroke-dasharray:8 6}
+.trace .signal-2{stroke:#ffbf69;stroke-dasharray:1 6}
+.trace .plot-cursor{stroke:#fff;stroke-width:2}
+.motion-plot label{font-size:.93rem;flex-wrap:wrap;gap:2px 6px}
+.motion-plot output{color:white;font-weight:bold}
+.motion-plot input[type=range]{accent-color:var(--bright-teal);width:100%;margin:0;display:block;height:37px;cursor:pointer}
+.plot-key{display:flex;flex-wrap:wrap;gap:5px 15px;align-items:center;color:#cedbef;font-size:.94rem}
+.plot-key span{display:inline-flex;align-items:center;gap:7px;color:var(--paper);font-weight:bold}
+.plot-key span:before{content:"";width:20px;border-top:3px solid var(--bright-teal)}
+.plot-key span:nth-child(2):before{border-top:3px dashed #ff65b5}
+.plot-key span:nth-child(3):before{border-top:3px dotted #ffbf69}
+#torso-plot .plot-picks{margin-top:10px}
+.passes{display:grid;gap:7px;margin:18px 0}
+.passes button{display:grid;grid-template-columns:auto 1fr 4.45em 4.5em;gap:12px;align-items:center;padding:11px;border:1px solid transparent;border-radius:5px;background:#1a2a46;color:inherit;cursor:pointer;text-align:left}
+.passes button[aria-pressed=true]{background:#273c59;border-color:white}
+.passes button[aria-pressed=true] span{font-weight:bold;text-decoration:underline;text-underline-offset:.25em}
+.passes i{background:linear-gradient(to right,var(--fill,var(--bright-teal)) var(--pct),#405471 var(--pct));height:13px;border-radius:2px}
+.passes button:nth-child(2){--fill:#ff65b5}
+.passes strong{text-align:right}
+.passes small{color:#d5dfef;text-align:right;font-size:.92em}
+.practice-extra{border-top:1px solid #435570;margin-top:15px}
+.practice-extra summary{cursor:pointer;color:var(--bright-teal);font-weight:bold}
+.practice-extra p{font-size:.96rem;color:#d4dff2}
+.cue-picks{margin-block:14px 5px}
+.cue-picks button:before{content:"▶";font-size:.8rem;margin-right:8px}
+.cue-picks button[aria-pressed=true]:before{content:"■"}
+#cue-status{display:block;min-height:1.6em;color:var(--bright-teal)}
+@media(max-width:850px){
+  .topic-heading{gap:4px;margin-bottom:14px}
+  .topic-heading h2{margin:0}
+  .debrief{max-width:560px}
+  .debrief-panel{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:22px}
+  .debrief-nav{margin-top:16px;gap:16px;flex-wrap:wrap}
+  .debrief-title{gap:14px}
+  .debrief-title h2{font-size:clamp(2.15rem,8vw,3rem)}
+}
+@media(max-width:590px){
+  .debrief-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;border:0}
+  .debrief-nav a{display:grid;place-items:center;text-align:center;padding:10px 4px;min-height:44px;background:#e2e8f4;border-radius:5px;border:0;font-size:.93rem}
+  .debrief-nav a[aria-current]{background:var(--teal);color:white}
+  .passes button{grid-template-columns:2.9em 1fr 4em;gap:0 10px;padding:7px 9px}
+  .passes small{grid-column:2/4;text-align:left;font-size:.82rem}
+  .plot-key{gap:6px 12px;font-size:.87rem}
+  .plot-top{gap:10px}
+  .plot-picks button{font-size:.88rem;padding-inline:9px}
+  .plot-top>b{font-size:1.5rem}
+  .trace text{font-size:21px}
+  .trace .signal{stroke-width:4}
+  .trace .plot-cursor{stroke-width:3}
+  .ask-pick select{font-weight:500;max-width:100%}
+}
+
+.feature-links{display:flex;flex-wrap:wrap;gap:4px 22px}
+.feature-links a{padding:7px 0}
+.phone-review{background:linear-gradient(115deg,#e1f6fa 0%,#e6edfe 60%,#f7e3f2);border-block:1px solid var(--line)}
+.phone-review>.shell{display:grid;align-items:center;grid-template-columns:1fr 1.04fr;gap:clamp(28px,6vw,90px);padding-block:clamp(40px,5vw,70px)}
+.phone-review h2{max-width:16ch;text-wrap:balance}
+.phone-review h3{margin-top:24px;font:italic 700 clamp(1.95rem,3vw,2.65rem)/1.07 var(--display);letter-spacing:-.014em}
+.phone-review :is(h2,h3)+p{margin-top:15px;font-size:clamp(1rem,1.22vw,1.125rem)}
+.phone-review summary{padding:10px 0;font-weight:bold;color:var(--teal);cursor:pointer}
+.phone-review details{margin-top:6px}
+.phone-review details p{margin-bottom:10px;color:var(--muted)}
+.phone-review figure{margin:0 auto;width:min(100%,555px)}
+.phone-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.8vw,25px)}
+.phone-pair a{align-self:start;border-radius:clamp(9px,1.5vw,18px);box-shadow:0 12px 24px #17264623;cursor:zoom-in}
+.phone-pair a+a{margin-top:14%}
+.phone-pair img{border-radius:inherit;width:100%;height:auto}
+.phone-review figcaption{color:var(--muted);font-size:.92rem;margin-top:22px;line-height:1.55}
+@media(max-width:850px){
+  .phone-review>.shell{grid-template-columns:minmax(0,1fr);max-width:560px}
+  .phone-review h2{max-width:none}
+}
+@media(max-width:400px){
+  .feature-links{gap:0 12px;font-size:.92rem}
+}

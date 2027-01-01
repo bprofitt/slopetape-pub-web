@@ -38,7 +38,7 @@
     if (comparing === ghost) return;
     comparing = ghost;
     display();
-    player.src = ghost ? 'mountain/compare.html?v=ink2' : 'mountain/run.html?v=pair1';
+    player.src = ghost ? 'mountain/compare.html?v=studio1' : 'mountain/run.html?v=studio1';
   }
   tabs.forEach((b, i) => b.addEventListener('click', () => open(Boolean(i))));
   // Reuse the header's watch positions, artwork and gear examples. A change

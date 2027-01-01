@@ -183,17 +183,18 @@ function poly(pts,c,line=0,ctx=g){
 }
 function dot(ctx,[x,y],r,c){ctx.beginPath();ctx.arc(x,y,r,0,pi*2);ctx.fillStyle=c;ctx.fill()}
 function reset(m){
- mode=m;orbitOffset=-.83;angle=m==='above'?pi:m==='all'?pi-.1:pi-.45;
- pitch=m==='above'?pi/2:m==='all'?.56:m==='follow'?.87:.69;zoom=1;
+ mode=m;$('camera').value=m;orbitOffset=m==='follow'?-.83:0;angle=m==='above'?pi:m==='all'?pi-.1:pi-.45;
+ pitch=m==='above'||m==='sky'?pi/2:m==='side'?.54:m==='face'?.6:m==='all'?.56:m==='follow'?.87:.69;zoom=1;
  for(let id of ['whole','all','above','follow'])$(id).setAttribute('aria-pressed',id===m);
  dirty=true;draw()
 }
 function mount(){
- center=mode==='follow'?point:mode==='all'?[2000,-1500,1220]:[1610,-1780,1240];
+ center=trackingView(mode)?point:mode==='all'?[2000,-1500,1220]:[1610,-1780,1240];
  cy=H*.52;
- if(mode==='follow'){
-  // Follow the broad direction of travel without swinging at each edge change.
-  angle=pi/2-bearing(time,3)+orbitOffset;
+ if(trackingView(mode)){
+  // Follow smooths each edge change. Other angles hold their sightline
+  // relative to the main traverse even through bends.
+  angle=sightline(mode,mode==='follow'?bearing(time,3):ride.courseHeading)+orbitOffset;
   cy=H*(W<=600?.60:.54);
   scale=zoom*Math.min(W/80,H/54);
  }
@@ -248,7 +249,7 @@ function terrain(){
  }
  const dx=sin(angle)>0?-1:1,dy=cos(angle)>0?1:-1;
  const step=10;
- const radius=mode==='follow'?Math.max(150,Math.ceil(Math.hypot(W,H)/scale*1.1)):6000;
+ const radius=trackingView(mode)?Math.max(150,Math.ceil(Math.hypot(W,H)/scale*1.1)):6000;
  const l=Math.max(0,Math.floor((center[0]-radius)/step)),r=Math.min(4000/step,Math.ceil((center[0]+radius)/step));
  const top=Math.max(0,Math.floor((-center[1]-radius)/step)),bot=Math.min(3000/step,Math.ceil((-center[1]+radius)/step));
  const u=scale*cos(angle),v=scale*sin(angle),sn=sin(pitch),cs=scale*cos(pitch);
@@ -301,7 +302,7 @@ function tours(){
  poly(pts,'#ffffffea',6,bg);poly(pts,'#536886aa',3,bg);
  for(let [t,desc] of [[0,'Start'],[duration,'Finish']]){
   let [x,y]=proj(gps(t));dot(bg,[x,y],7,'#0c1932');dot(bg,[x,y],4,'#16f3cb');
-  if(mode!=='follow'&&x>=0&&x<=W&&y>=0&&y<=H){
+  if(!trackingView(mode)&&x>=0&&x<=W&&y>=0&&y<=H){
    const below=y-25<labelTop||(t&&y+24<=labelBottom);
    text(x,y+(below?24:-25),desc,'#10182d','#39ffe3',true);
   }
@@ -312,7 +313,7 @@ const local=()=>0;
 function draw(){
  if(!ride||!mode||!W||!H||!base.width||!base.height)return;
  point=gps(time);
- if(dirty||mode==='follow'){
+ if(dirty||trackingView(mode)){
   mount();terrain();tours();dirty=false
  }
  g.drawImage(base,0,0,W,H);
@@ -324,6 +325,7 @@ function draw(){
   if(enabled('plane'))paintPlane(descentFrame(current,current.ski?markerSize(true):Math.min(26/scale,markerSize())).P,current);
   dot(g,proj(point),10,'#10182d');dot(g,proj(point),7,wardrobe[character.value].shell[0]);
  }
+ indicateSlow(time,ride.windows);
  $('time').textContent=clock(time);$('seek').value=time;$('seek').setAttribute('aria-valuetext',clock(time));
  $('altitude').textContent=sport==='alpine_ski'&&!current.ski?'Skis unavailable · Snowboard':'Sutten · '+Math.round(point[2])+' m'+(current.ski?' · Skis':'');
  $('edge').textContent='Simulated · '+current.edge+' '+Math.round(Math.abs(current.roll))+'°';
@@ -331,7 +333,9 @@ function draw(){
 }
 function pause(){playing=false;cancelAnimationFrame(raf);$('play').textContent='▶';$('play').setAttribute('aria-label','Play')}
 function tick(now){
- if(!playing)return;time+=Math.min(.4,(now-stamp)/1000)*+$('speed').value;stamp=now;
+ if(!playing)return;
+ time=advanceReplay(time,clamp((now-stamp)/1000,0,.4),$('speed').value,ride.windows);
+ stamp=now;
  time=Math.min(duration,time);draw();if(time>=duration)pause();else raf=requestAnimationFrame(tick)
 }
 function size(){
@@ -342,11 +346,23 @@ function size(){
 }
 function rerender(){dirty=true;draw()}
 function orbit(yaw,tilt){
- if(mode==='follow')orbitOffset+=yaw;else angle+=yaw;
+ if(trackingView(mode))orbitOffset+=yaw;else angle+=yaw;
  pitch=clamp(pitch+tilt,.4,pi/2);
  rerender();
 }
 let sport='snowboard',boardRide,skiRide;
+function transitionWindows(samples){
+ // Only slow genuine changes of turn side, not quiet or uncertain patches.
+ const events=[];
+ let lastSide=0,lastTime=0;
+ for(const [i,v] of samples.entries()){
+  if(v.edge==='Transition')continue;
+  const t=i/samplesPerSecond,side=Math.sign(v.roll);
+  if(lastSide&&side!==lastSide&&t-lastTime<=2)events.push((lastTime+t)/2);
+  lastSide=side;lastTime=t;
+ }
+ return slowWindows(events,duration);
+}
 function chooseSport(value){
  if(value!=='snowboard'&&value!=='alpine_ski')return;
  sport=value;
@@ -357,6 +373,8 @@ function chooseSport(value){
  if(next===ride&&ride.samples)return draw();
  ride=next;
  ride.samples??=Array.from({length:duration*samplesPerSecond+1},(_,i)=>descentSample(i/samplesPerSecond));
+ ride.courseHeading??=bearing(duration/2,duration/2);
+ ride.windows??=transitionWindows(ride.samples);
  let profile=ride.fix.map(([t,x,y,z])=>[t*1000/duration,47-(z-980)*.088].join(',')).join(' ');
  document.querySelector('svg').innerHTML='<polyline points="'+profile+'" fill="none" stroke="#27e2c6" stroke-width="2.5" vector-effect="non-scaling-stroke"/>';
  rerender();
@@ -372,6 +390,8 @@ function init(){
  $('equipment').onchange=()=>chooseSport($('equipment').value);
  for(let m of ['whole','all','above','follow','reset'])$(m).onclick=()=>reset(m==='reset'?'follow':m);
  for(const id of ['plane','trail','ribbon'])$(id).onclick=()=>{$(id).setAttribute('aria-pressed',!enabled(id));draw()};
+ $('camera').onchange=()=>reset($('camera').value);
+ $('speed').onchange=()=>indicateSlow(time,ride.windows);
  $('layers').onchange=rerender;
  $('seek').oninput=e=>{pause();initial=false;time=+e.target.value;draw()};
  $('play').disabled=false;$('play').onclick=()=>{if(playing)return pause();if(initial||time>=duration)time=0;initial=false;stamp=performance.now();playing=true;$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','Pause');raf=requestAnimationFrame(tick)};

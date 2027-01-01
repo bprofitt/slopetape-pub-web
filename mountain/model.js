@@ -125,6 +125,46 @@ function panel(type,colors,trim){
   ink('M-38 78 L38 81 L36 94 L-35 91Z',outline);
  }
 }
+// All tracking views use the same metre-to-pixel scale for the rig and ribbons.
+function trackingView(m){
+ return m==='follow'||m==='chase'||m==='side'||m==='face'||m==='sky';
+}
+// Fixed sightlines relative to the selected traverse. A side-on view has
+// travel along screen +x, a frontal view along screen +y, sky up the screen.
+function sightline(m,heading){
+ return (m==='side'?0:m==='face'?-Math.PI/2:Math.PI/2)-heading;
+}
+// Motion landmarks remain on their original clock. Merge windows before
+// playback so nearby events never compound the quarter-speed effect.
+function slowWindows(events,seconds){
+ const windows=[];
+ for(const at of events.filter(Number.isFinite).sort((a,b)=>a-b)){
+  if(at<0||at>seconds)continue;
+  const start=Math.max(0,at-.75),end=Math.min(seconds,at+.75),last=windows.at(-1);
+  if(last&&start<=last[1])last[1]=Math.max(last[1],end);
+  else windows.push([start,end]);
+ }
+ return windows;
+}
+function advanceReplay(cursor,elapsed,speed,windows){
+ if(speed!=='auto')return cursor+elapsed*Number(speed);
+ for(const [a,b] of windows){
+  if(cursor>=b)continue;
+  if(cursor<a){
+   if(cursor+elapsed<=a)break;
+   elapsed-=a-cursor;cursor=a;
+  }
+  if(elapsed<=4*(b-cursor))return cursor+elapsed/4;
+  elapsed-=4*(b-cursor);cursor=b;
+ }
+ return cursor+elapsed;
+}
+function indicateSlow(cursor,windows){
+ const speed=document.getElementById('speed');
+ const slowed=speed.value==='auto'&&windows.some(([a,b])=>cursor>=a&&cursor<b);
+ speed.setAttribute('data-slow',String(slowed));
+}
+
 // Board local axes: nose +i, rider's left +j, up +l. Positive roll lifts +j.
 function deckFrame(position,t,r,grade,s,dx=0,dy=0){
  const [x,y,z]=position;
@@ -182,15 +222,21 @@ function paintPlane(P,v){
    }
   }
 }
-function snowboard(screen,unit,color){
- const point=(i,j)=>screen([i,j,.04+Math.max(0,Math.abs(i)-.61)**2*1.6]);
+// Quadratic tip and tail flex outside the binding area. The plate, boot
+// anchors and trail geometry stay independent of this illustrative bend.
+function flexHeight(i,binding,roll){
+ const t=Math.max(0,Math.abs(i)-binding)/(.91-binding);
+ return (.045+.09*Math.abs(sin(roll)))*t*t;
+}
+function snowboard(screen,unit,color,roll){
+ const point=(i,j)=>screen([i,j,.04+flexHeight(i,.32,roll)+Math.max(0,Math.abs(i)-.65)**2]);
  const rail=[];
  for(const d of [1,-1]){
   for(let i=0;i<=6;i++){
    const a=pi*(i/6-.5);
    rail.push(point(d*(.66+.17*cos(a)),d*.151*sin(a)));
   }
-  rail.push(point(0,d*.13));
+  rail.push(point(d*.52,d*.14),point(d*.32,d*.134),point(0,d*.13),point(-d*.32,d*.134),point(-d*.52,d*.14));
  }
  poly(rail,outline);poly([...rail,rail[0]],outline,Math.max(2,unit*.044));
  poly(rail,color);poly([...rail,rail[0]],snow,Math.max(.7,unit*.009));
@@ -201,9 +247,9 @@ function snowboard(screen,unit,color){
 }
 // Both skis use the same rolled frame as the ribbon. The stagger is a
 // stylised lead of the inside foot, never a second measured boot trace.
-function alpineSki(screen,unit,foot,kit,color){
+function alpineSki(screen,unit,foot,kit,color,roll){
  const [lead,side,lift]=foot;
- const p=(i,j,h=0)=>screen([lead+i,side+j,lift+.056+h+Math.max(0,i-.71)**2*1.6+Math.max(0,-i-.68)**2]);
+ const p=(i,j,h=0)=>screen([lead+i,side+j,lift+.056+h+flexHeight(i,.21,roll)+Math.max(0,i-.77)**2*1.6]);
  const edge=[[-.84,0],[-.83,-.056],[-.76,-.075],[-.43,-.063],[0,-.055],
   [.44,-.066],[.76,-.084],[.84,-.081],[.92,-.06],[.957,-.03],[.968,0]];
  const rail=[...edge,...edge.slice(0,-1).reverse().map(([i,j])=>[i,-j])].map(([i,j])=>p(i,j));
@@ -306,7 +352,7 @@ function rider(v){
  const depth=p=>far(P(p));
  const unit=scale*size;
  const ski=v.ski===true;
- if(!ski)snowboard(screen,unit,v.color);
+ if(!ski)snowboard(screen,unit,v.color,roll*rad);
  const bend=clamp(v.rate(f)/60,0,1);
  const flex=.065*bend+.09*Math.abs(sin(roll*rad));
  // Flexion and counterbalance keep the helmet above the hips through the roll.
@@ -333,7 +379,7 @@ function rider(v){
  for(const d of [-1,1]){
   const {foot,heel,toe,ankle,knee,joint,shoulder,elbow,wrist,hand}=limbs(d);
   if(ski){
-   alpineSki(screen,unit,foot,kit,v.color);
+   alpineSki(screen,unit,foot,kit,v.color,roll*rad);
    const tip=poleTip(hand,d,roll*rad);
    layers.push({z:.5*(depth(hand)+depth(tip)),paint:()=>skiPole(screen,unit,hand,tip,kit)});
   }
@@ -376,7 +422,7 @@ function rider(v){
 }
 function markerSize(ski=false){
  // The Follow view shares a bounded display scale with the swept ribbon.
- if(mode==='follow')return clamp(Math.min(W*.185,H*.245)/scale,1,14);
+ if(trackingView(mode))return clamp(Math.min(W*.185,H*.245)/scale,1,14);
  if(ski)return clamp((mode==='whole'?36:25)/scale,1,300);
  return clamp(Math.min(W<600?42:66,H*.22)/scale,1,300);
 }
