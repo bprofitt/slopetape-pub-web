@@ -319,6 +319,7 @@ function draw(){
  g.drawImage(base,0,0,W,H);
  const current=descentSample(time,point);
  wake(current);
+ window.drawRival?.();
  if(mode!=='all'&&mode!=='above'){
   rider({...current,mountain:true,pos:()=>point,rate:()=>current.rate});
  }else{

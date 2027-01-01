@@ -127,3 +127,9 @@ footer{text-align:center;padding:6px}footer a{color:white;padding:5px}
  .transport #speed{grid-area:2/3;width:calc(50% - 6px)}
  .transport select{width:100%;min-width:0}
 }
+
+/* The public app preview supplies accessible controls outside the canvas.
+   Direct links and the extended walkthrough retain the complete player. */
+html[data-preview] body { height:100vh;overflow:hidden }
+html[data-preview] body > :not(#stage),html[data-preview] #stage > :not(canvas) {display:none!important}
+html[data-preview] canvas:focus-visible {outline:3px solid #ffc361;outline-offset:-4px}

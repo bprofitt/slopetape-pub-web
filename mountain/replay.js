@@ -136,6 +136,9 @@ function proj([x,y,z]){
 function singleView(m){
  return m==='rider'||trackingView(m);
 }
+function alpineView(){
+ return singleView(mode)&&mode!=='sky'&&document.documentElement?.hasAttribute('data-preview');
+}
 function camera(){
  if(singleView(mode)){
   let v=ghost?focus:active();
@@ -150,6 +153,10 @@ function camera(){
   }else if(W<=850 && H<325){
    // In tablet width the cameras still sit above the rider's helmet.
    scale=Math.min(scale,Math.max(1,H-91)/2.13*zoom);cy=H*.68;
+  }
+  if(alpineView()){
+   cy=.707*H;
+   scale=Math.min(W*.28,H*(mode==='rider'?.355:.317))*zoom;
   }
   if(mode!=='rider'){
    const a=ghost?v.pos(0):turns[0].pos(0),b=ghost?v.pos(1):turns.at(-1).pos(1);
@@ -175,10 +182,100 @@ function gradient(y,h,c,d){let b=g.createLinearGradient(0,y,0,h);b.addColorStop(
 // A hand-inked horizon for the anonymised turn clips. Its relief is
 // decorative only. The separate full descent uses the surveyed ground.
 function horizon(){
+ if(alpineView())return Math.max(.035,Math.min(.545-.185*pitch,(pi/2-pitch)*.7))*H;
  return mode==='top'||mode==='sky'?0:clamp(.325-.204*pitch,.035,.28)*H;
+}
+// The close-up illustration uses the camera heading for its layered skyline.
+// Snow moves in the local metric frame. None of the art changes the track.
+function alpineScene(sky){
+ const limit=1.12*sky,span=Math.min(W*.64,H),drift=sin(angle-.34);
+ g.save();
+ g.fillStyle=gradient(0,sky,'#34407c','#ffab72');
+ g.fillStyle.addColorStop(.4,'#a565a8');
+ g.fillStyle.addColorStop(.67,'#ff838a');
+ g.fillRect(0,0,W,H);
+ const x=.733*W+drift*.14*span,y=.578*sky,r=Math.min(span*.099,sky*.247);
+ const halo=g.createRadialGradient(x,y,0,x,y,5*r);
+ halo.addColorStop(0,'#fff6b8');halo.addColorStop(.24,'#ffd382b0');halo.addColorStop(1,'#ff804800');
+ g.fillStyle=halo;g.fillRect(0,0,W,limit);
+ dot([x,y],r,'#fff3b1');
+ // Horizontal streamers pick up the last light above the peaks.
+ for(let i=0;i<8;i++){
+  g.save();
+  g.translate(W*(i*.15-.07)+span*.1*drift,sky*(.36+.2*sin(i*3.93+4)));
+  g.scale(span*.0016,sky*.0012);
+  ink('M-216 7 L-29 -6 L-4 -5 L32 -13 L127 -11 L66 -8 L120 -8 L-63 7Z M-108 14 L-28 9 L-1 10Z',i%3?'#ffc9a77d':'#ed94ae98');
+  g.restore();
+ }
+ // Two parallax ranges. The sunlit face switches across the valley.
+ for(const [spacing,depth,base,shade,snow,light] of [
+  [.26,.39,'#a972a2','#815f97','#ffccbd','#efa8b2'],
+  [.53,.66,'#50629d','#333d72','#fff2dd','#ffb9b2']
+ ]){
+  const step=span*spacing;
+  for(let i=-Math.ceil(W/(2*step))-2;i<=Math.ceil(W/(2*step))+2;i++){
+   const left=W*.5+step*(i-.31+.15*sin(i*8.6)+drift*.77);
+   const h=sky*depth*(.8+.28*cos(i*27+.6)+.08*sin(i*11.75));
+   g.save();
+   g.translate(left,sky*1.04);
+   g.scale((i>1?-1:1)*step*.008,h*.01);
+   ink('M-120 12 L-83 -29 L-76 -28 L-57 -47 L-39 -50 L-20 -82 L-12 -85 L-3 -100 L2 -98 L17 -80 L23 -79 L33 -67 L37 -69 L49 -54 L60 -48 L68 -37 L78 -42 L138 12Z',base);
+   ink('M-3 -99 L-17 -69 L-29 -59 L-50 -29 L-39 -39 L-66 -5 L-39 -19 L-54 1 L11 4 L-6 -19 L-2 -37 L-19 -18 L-2 -54 L-9 -52 L-1 -79Z M-57 -46 L-64 -30 L-82 -12 L-75 -25Z M36 -68 L23 -45 L16 -42 L-6 -13 L13 -25 L6 -9 L43 -21 L30 -35Z',shade);
+   ink('M-79 -5 L-49 -26 L-37 -45 L-28 -49 L-17 -67 L-29 -55 L-20 -78 L-3 -99 L-12 -84 L-21 -81 L-40 -50 L-57 -46 L-73 -28 L-54 -39 L-56 -34 L-44 -39 L-53 -22Z M-3 -99 L-17 -65 L-6 -72 L-14 -43 L-1 -67 L-5 -54 L1 -57 L-2 -36 L10 -55 L29 -27 L15 -55 L21 -52 L14 -72 L29 -63 L17 -79 L4 -84Z',light);
+   ink('M-13 -84 L-3 -100 L2 -98 L17 -80 L22 -79 L34 -64 L24 -73 L31 -57 L16 -68 L20 -59 L3 -78 L1 -68 L-4 -85 L-16 -71 L-7 -91Z M17 -50 L37 -69 L55 -47 L48 -50 L60 -29 L38 -56 L43 -41 L33 -55 L23 -49 L32 -61Z M-42 -46 L-23 -78 L-38 -49 L-46 -41Z M59 -28 L78 -42 L101 -22 L78 -35 L81 -30Z',snow);
+   if(depth>.5){
+    ink('M-65 -1 L-43 -17 L-53 -3 L-32 -22 L-22 -27 L-27 -20 L-13 -30 L-23 -11 L-5 -31 L-9 -19 L3 -29 L-3 -10 L25 -21 L17 -11 L40 -27 L55 -19 L46 -30 L79 -16 L121 11 L-97 11Z','#8896c0');
+    ink('M-26 -34 L-14 -51 L-22 -35 L-34 -25Z M-38 -12 L-7 -36 L-23 -17Z M-1 -43 L5 -54 L-1 -35Z M5 -9 L12 -22 L20 -24Z M38 -39 L47 -28 L74 -8Z','#bfcee2');
+   }
+   g.restore();
+  }
+ }
+ // A soft violet tree line separates the shaded valley from the piste.
+ const ridge=(f,d)=>sky*(.995-.13*cos(f*6+drift*d)-.052*cos(f*15+drift*d));
+ const edge=Array.from({length:108},(_,i)=>[i*W/107,ridge(i/107,1.4)-sky*.037*sin(i*88)**2]);
+ poly([[0,limit],...edge,[W,limit]],'#394674');
+ const snow=gradient(sky,H,'#fff4ea','#82afe4');
+ snow.addColorStop(.23,'#dfeaff');snow.addColorStop(.7,'#b3cff6');
+ g.fillStyle=snow;g.fillRect(0,limit,W,H-limit);
+ // Banks and small groups of pines, with longer shadows nearer the camera.
+ for(const side of [-1,1]){
+  g.save();
+  g.translate(side===1?0:W,0);g.scale(side,1);
+  const off=side*drift*.06*span+.018*span*sin(center[0]*.27+side);
+  const bank=t=>limit+sky*(-.225+.78*t+.028*sin(14*t));
+  poly([[0,bank(0)],[W*.12,bank(.12)],[W*.24,bank(.24)],[W*.45,limit+sky*.1],[0,limit+sky*.25]],'#d6e5fc');
+  poly([[0,bank(0)],[W*.16,bank(.16)],[W*.37,limit+sky*.1],[W*.18,limit+sky*.05],[0,limit]],'#ffede7');
+  for(let i=22;i>=0;i--){
+   const u=(i+1)/24,f=(.27*u-.034+.027*sin(i*41+side))+off/W;
+   const a=f*W,b=bank(f)+sky*(.05+.19*(1-u)),s=sky*(.58-.45*u)*(.48+.48*sin(6.7*i+side)**2);
+   if(a<-.3*s)continue;
+   g.save();g.translate(a,b);g.scale(s*.01,s*.01);
+   ink('M-26 -5 L132 24 L86 20 L108 26 L-26 5Z','#546db736');
+   ink('M-3 5 L-3 -7 L-27 -3 L-15 -25 L-22 -22 L-11 -46 L-17 -42 L-7 -65 L-11 -62 L0 -100 L11 -61 L7 -64 L17 -43 L11 -46 L22 -21 L15 -25 L26 -3 L3 -7 L3 5Z',u>.57?'#435b93':'#1c355e');
+   ink('M-1 -88 L-7 -68 L-2 -71 L-12 -47 L-7 -49 L-18 -26 L-7 -30 L-22 -9 L2 -19 L-6 -19 L1 -31 L-3 -34 L4 -49 L-3 -50Z','#37789f');
+   ink('M0 -101 L-11 -69 L0 -79 L8 -71Z M-8 -63 L-19 -40 L-6 -52 L-8 -48 L2 -57 L14 -50 L9 -62 L-1 -67Z M-12 -40 L-23 -22 L-6 -30 L-3 -38 L4 -34 L3 -40 L-3 -47Z M-13 -25 L-28 -5 L-6 -20Z','#e7effe');
+   g.restore();
+  }
+  g.restore();
+ }
+ // Brush strokes follow the local slope through a seek, including rewind.
+ g.beginPath();g.rect(0,limit,W,H);g.clip();
+ const floor=(x,y)=>proj([x,y,center[2]-.13*(x-center[0])-.04]);
+ for(let i=0;i<155;i++){
+  const x=center[0]+((i*.76-center[0]%16+16)%16)-8,y=center[1]+((i*3.13-center[1]%16+16)%16)-8;
+  const a=floor(x,y),size=.28+1.15*sin(i*21.2)**2;
+  poly([a,floor(x+.13,y+.027),floor(x+size,y-.017)],i%3?'#ffffffb9':'#5f87d078');
+  if(i%3===0)dot(floor(x+.035,y+.045),1.25,'#ffffffdd');
+ }
+ for(let i=-16;i<16;i++){
+  const d=i*1.1;
+  poly([floor(-70,d),floor(160,d)],i%4?'#ffffff41':'#ffffff98',i%4?1:1.75);
+ }
+ g.restore();
 }
 function scenery(){
  const sky=horizon();
+ if(alpineView())return alpineScene(sky);
  g.save();g.lineJoin=g.lineCap='round';
  g.fillStyle=gradient(0,H,'#f9fcff','#bfdef8');g.fillRect(0,0,W,H);
  if(sky>0){
@@ -367,7 +464,7 @@ function draw(){
  if($('ribbon').getAttribute('aria-pressed')==='true')visible.forEach(ribbon);
  g.restore();if(!single)views.forEach(peak);
  const v=ghost?focus:active();
- headingGuides(v);
+ if(!document.documentElement?.hasAttribute('data-preview')||document.documentElement.hasAttribute('data-guides'))headingGuides(v);
  if(ghost&&!single)views.forEach(turnNumber);
  (single?[v]:ghost?views:[active()]).forEach(rider);
  readout(v);
@@ -378,6 +475,7 @@ function draw(){
 function setCamera(m){
  $('ghost').setAttribute('aria-pressed',ghost&&!singleView(m));
  mode=m;$('camera').value=m;orbitOffset=m==='chase'?-.77:0;angle=m==='rider'?-.54:m==='top'?0:ghost?-.34:-.12;pitch=m==='rider'?.31:m==='top'||m==='sky'?pi/2:m==='chase'||m==='face'?.59:m==='side'?.47:.77;zoom=1;
+ if(m==='chase'&&alpineView()){orbitOffset=-.91;pitch=.89}
  ['rider','orbit','top','chase'].forEach(id=>$(id).setAttribute('aria-pressed',m===id));draw()
 }
 let raf;function pause(){
