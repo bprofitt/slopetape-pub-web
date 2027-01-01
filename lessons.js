@@ -10,6 +10,11 @@
     });
   }
   toggle('board-kit', 'ski-kit', ski => {
+    const artwork = get('sport-art');
+    artwork.setAttribute('alt', ski
+      ? 'Flare carving on parallel skis with a watch on each boot. Tide follows on a snowboard.'
+      : 'Tide carving a snowboard with a watch on each boot. Flare follows on skis.');
+    artwork.setAttribute('src', ski ? 'assets/slopetape-ski.webp' : 'assets/slopetape-header-art.webp');
     const labels = ski ? ['Left', 'Right'] : ['Front', 'Rear'];
     document.querySelectorAll('.dial b').forEach((dial, i) => dial.textContent = labels[i].toUpperCase());
     get('placement').textContent = labels.join(' & ');

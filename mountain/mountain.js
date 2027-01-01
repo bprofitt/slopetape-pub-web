@@ -39,7 +39,7 @@ function poly(pts,c,line=0,ctx=g){
 }
 function dot(ctx,[x,y],r,c){ctx.beginPath();ctx.arc(x,y,r,0,pi*2);ctx.fillStyle=c;ctx.fill()}
 function reset(m){
- mode=m;angle=m==='above'?pi:m==='all'?pi-.1:pi-.45;pitch=m==='above'?pi/2:m==='all'?.56:m==='follow'?.79:.78;zoom=1;
+ mode=m;angle=m==='above'?pi:m==='all'?pi-.1:pi-.45;pitch=m==='above'?pi/2:m==='all'?.56:m==='follow'?.52:.69;zoom=1;
  for(let id of ['whole','all','above','follow'])$(id).setAttribute('aria-pressed',id===m);
  dirty=true;draw()
 }
@@ -52,19 +52,47 @@ function mount(){
   scale=zoom*(mode==='all'?1.21:1)*Math.min(.405*W/Math.max(...p.map(v=>Math.abs(v[0]-W/2))),.335*H/Math.max(...p.map(v=>Math.abs(v[1]-H*.52))));
  }
 }
+// Smooth illumination at the original 10 m ground vertices. Interpolate
+// lighting, not height, across a face before selecting a cel band. Every
+// projection, GPS point and elevation still uses the original DEM.
+let lighting;
+function vertexLight(){
+ const result=new Float32Array(dem.length);
+ for(let j=0;j<300;j++)for(let i=0;i<400;i++){
+  const k=400*j+i;
+  const nx=(dem[i?k-1:k]-dem[i<399?k+1:k])/200;
+  const ny=(dem[j?k-400:k]-dem[j<299?k+400:k])/200;
+  const light=(.55-.68*nx-.5*ny)/Math.hypot(1,nx,ny);
+  result[k]=clamp(light*146+83+(dem[k]-12000)*.006,0,255);
+ }
+ return result;
+}
+const rgb=(r,g,b)=>0xff000000|(b<<16)|(g<<8)|r;
+const iceBands=Uint32Array.from({length:256},(_,i)=>{
+ const [lo,r,g,b]=i<74?[0,52,71,128]:i<109?[74,78,107,167]:
+    i<143?[109,128,160,206]:i<173?[143,172,205,235]:
+    i<195?[173,204,229,249]:i<216?[195,229,244,255]:[216,255,249,245];
+ const t=(i-lo)*.43;
+ return rgb(Math.min(255,r+t),Math.min(255,g+.7*t),Math.min(255,b+.3*t));
+});
 function terrain(){
  const d=base.width/W,w=base.width,h=base.height,im=bg.createImageData(w,h),pixels=new Uint32Array(im.data.buffer);
- const rgb=(r,g,b)=>0xff000000|(clamp(b,0,255)<<16)|(clamp(g,0,255)<<8)|clamp(r,0,255);
- for(let i=0;i<h;i++)pixels.fill(rgb(133+89*i/h,181+54*i/h,222+31*i/h),i*w,(i+1)*w);
+ for(let i=0;i<h;i++)pixels.fill(rgb(71+172*i/h,129+94*i/h,206+15*i/h),i*w,(i+1)*w);
+ lighting??=vertexLight();
  // Orthographic height field. Traverse far to near and fill both faces of each cell.
- function face(a,b,c,shade){
+ function face(a,b,c){
   if(a[1]>b[1])[a,b]=[b,a];if(b[1]>c[1])[b,c]=[c,b];if(a[1]>b[1])[a,b]=[b,a];
   let lo=Math.max(0,Math.ceil(a[1])),hi=Math.min(h,Math.ceil(c[1]));
   for(let j=lo;j<hi;j++){
-   let l=mix(a[0],c[0],(j-a[1])/(c[1]-a[1])),u=j<b[1]?a:b,v=j<b[1]?b:c;
-   let r=mix(u[0],v[0],(j-u[1])/(v[1]-u[1]));
-   if(r<l)[l,r]=[r,l];
-   if(r>=0&&l<w)pixels.fill(shade,j*w+Math.max(0,Math.ceil(l)),j*w+Math.min(w,Math.ceil(r)));
+   let f=(j-a[1])/(c[1]-a[1]),u=j<b[1]?a:b,v=j<b[1]?b:c;
+   const t=(j-u[1])/(v[1]-u[1]);
+   let l=mix(a[0],c[0],f),r=mix(u[0],v[0],t);
+   if(Math.max(l,r)<0||Math.min(l,r)>=w||r===l)continue;
+   let left=mix(a[2],c[2],f),right=mix(u[2],v[2],t);
+   const from=Math.max(0,Math.ceil(Math.min(l,r))),to=Math.min(w,Math.ceil(Math.max(l,r)));
+   const step=(right-left)/(r-l);
+   let light=left+(from-l)*step;
+   for(let x=from;x<to;x++,light+=step)pixels[j*w+x]=iceBands[light|0];
   }
  }
  const dx=sin(angle)>0?-1:1,dy=cos(angle)>0?1:-1;
@@ -81,15 +109,12 @@ function terrain(){
    let z=dem[j*400+i]/10;
    let px=W/2+u*(X-center[0])-v*(Y-center[1]);
    let py=H*.52-(v*(X-center[0])+u*(Y-center[1]))*sn-cs*(z-center[2]);
-   row[i]=[px*d,py*d,z];
+   row[i]=[px*d,py*d,lighting[j*400+i]];
    if(px< -step*scale*3||px>W+step*scale*3||py< -step*scale*4||py>H+step*scale*4)continue;
    if(!prev||!row[i-dx])continue;
    let A=prev[i-dx],B=prev[i],C=row[i],D=row[i-dx];
    if(Math.min(A[0],C[0],B[0],D[0])>=w||Math.max(A[0],C[0],B[0],D[0])<0||Math.min(A[1],C[1],B[1],D[1])>=h||Math.max(A[1],C[1],B[1],D[1])<0)continue;
-   let nx=(D[2]-z)*dx/step,ny=(B[2]-z)*dy/step;
-   let light=clamp((.55-.68*nx-.5*ny)/Math.hypot(1,nx,ny),-.65,1);
-   let q=light*113-14+(z-1200)*.043;
-   face(A,B,C,rgb(152+q,181+q*.78,215+q*.43));face(C,D,A,rgb(149+q,178+q*.78,212+q*.43))
+   face(A,B,C);face(C,D,A);
   }
   prev=row;
  }
@@ -130,14 +155,14 @@ function tours(){
 }
 const ghost=true,local=()=>0;
 function draw(){
- if(!ride)return;
+ if(!ride||!mode||!W||!H||!base.width||!base.height)return;
  point=gps(time);
  if(dirty||mode==='follow'){
   mount();terrain();tours();dirty=false
  }
  g.drawImage(base,0,0,W,H);
  if(mode!=='all'&&mode!=='above')rider({mountain:true,dx:(elevation(point[0]+4,point[1])-elevation(point[0]-4,point[1]))/8,dy:(elevation(point[0],point[1]+4)-elevation(point[0],point[1]-4))/8,pos:()=>point,color:'#04f8dc',rate:()=>Math.abs(pose().rate)})
- else {dot(g,proj(point),10,'#10182d');dot(g,proj(point),7,'#26ebcf')}
+ else {dot(g,proj(point),10,'#10182d');dot(g,proj(point),7,wardrobe[character.value].shell[0])}
  $('time').textContent=clock(time);$('seek').value=time;$('seek').setAttribute('aria-valuetext',clock(time));
  $('tele').textContent='Sutten · '+Math.round(point[2])+' m';
 }

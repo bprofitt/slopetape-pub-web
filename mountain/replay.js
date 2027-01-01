@@ -138,8 +138,15 @@ function camera(){
   let v=ghost?focus:active();
   const f=local(v);
   center=v.pos(f);
-  scale=Math.min(W*.32,H*(mode==='rider'?.33:.19))*zoom;
-  cy=H*(mode==='chase'?.51:.60);
+  scale=Math.min(W*.32,H*(mode==='rider'?.315:.23))*zoom;
+  cy=H*(mode==='chase'?.605:.696);
+  if(W<=600 && H<250){
+   // Reserve the camera and Linked controls in a short embedded view.
+   scale=Math.min(scale,Math.max(1,H-77)/1.98*zoom);cy=H*.61;
+  }else if(W<=850 && H<325){
+   // In tablet width the cameras still sit above the rider's helmet.
+   scale=Math.min(scale,Math.max(1,H-91)/2.13*zoom);cy=H*.68;
+  }
   if(mode==='chase'){
    angle=pi/2-pose(v).heading*pi/180+orbitOffset;
   }
@@ -159,43 +166,74 @@ function poly(p,c,line=0){
 }
 function dot([x,y],r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,2*pi);g.fill()}
 function gradient(y,h,c,d){let b=g.createLinearGradient(0,y,0,h);b.addColorStop(0,c);b.addColorStop(1,d);return b}
+// A hand-inked horizon for the anonymised turn clips. Its relief is
+// decorative only. The separate full descent uses the surveyed ground.
+function horizon(){
+ return mode==='top'?0:clamp(.325-.204*pitch,.035,.28)*H;
+}
 function scenery(){
- let sky=mode==='top'?0:clamp(.27-.17*pitch,.03,.24)*H;
- g.fillStyle=gradient(0,H,'#b2d8fa','#f4faff');g.fillRect(0,0,W,H);
- if(sky){
-  g.fillStyle=gradient(0,sky,'#70b5ec','#ffcfcb');g.fillRect(0,0,W,sky);
-  dot([W*.78,sky*.64],sky*.33,'#fff2cb');
-  for(let i=-1;i<13;i++){
-   let x=(i/9+.04*sin(i*51)+.055*sin(angle))*W,y=sky*(.48+.38*sin(49*i)),b=W*(.09+.05*cos(i*67)),h=sky*1.12;
-   poly([[x-b,h],[x,y],[x+b,h]],'#7195c6');
-   poly([[x,y],[x+b,h],[x+b*.25,h]],'#506ea8');
-   poly([[x,y],[x-b*.72,mix(y,h,.72)],[x-b*.23,mix(y,h,.5)],[x-b*.32,mix(y,h,.82)],[x+b*.15,mix(y,h,.37)]],'#f4fcff');
-   poly([[x,y],[x+b*.18,mix(y,h,.55)],[x+b*.34,mix(y,h,.46)],[x+b*.75,mix(y,h,.75)]],'#abc9ef');
+ const sky=horizon();
+ g.save();g.lineJoin=g.lineCap='round';
+ g.fillStyle=gradient(0,H,'#f9fcff','#bfdef8');g.fillRect(0,0,W,H);
+ if(sky>0){
+  g.fillStyle=gradient(0,sky,'#447aca','#ffb9b6');g.fillRect(0,0,W,sky*1.1);
+  const x=W*(.64+.035*sin(angle));
+  dot([x,sky*.48],sky*.59,'#ffb89639');dot([x,sky*.48],sky*.37,'#fff0aa');
+  for(let i=0;i<5;i++){
+   g.save();g.translate(W*(i*.24-.11+.06*sin(i*7+angle)),sky*(.42+.2*sin(i*5)));
+   g.scale(W*.0023,sky*.01);
+   ink('M-18 6 Q1 5 8 -1 T20 -7 Q32 -21 38 -7 Q44 -9 48 -3 L90 0 L54 2 L62 4Z','#fff2e975');
+   g.restore();
   }
-  g.fillStyle=gradient(sky*.86,H,'#deedff','#b3d5f3');poly([[0,sky*.88],[W*.26,sky*1.13],[W,sky*.87],[W,H],[0,H]],g.fillStyle);
+  for(let i=-1;i<=9;i++){
+   // Inset ridges slide a little in orbit so the camera motion reads at a glance.
+   g.save();
+   g.translate(W*(i/8+.067*sin(angle)+.035*sin(i*314.35)),sky*1.09);
+   g.scale(W*(.0011+.0005*cos(i*27)),sky*(.0075+.0027*sin(i*71)));
+   ink('M-127 0 L-90 -24 L-79 -22 L-55 -55 L-43 -54 L-6 -90 L5 -87 L24 -56 L32 -62 L55 -33 L64 -36 L99 -7 L117 0Z','#7e94ce',1.8,'#385589');
+   ink('M-5 -89 L5 -85 L25 -52 L31 -60 L55 -31 L64 -34 L108 -2 L-13 -2 L18 -12 L-5 -12 L11 -32 L-2 -22 L6 -50 L-11 -39 L-3 -74Z','#46568c');
+   ink('M-102 -14 L-90 -22 L-80 -20 L-55 -53 L-44 -52 L-6 -89 L5 -86 L20 -62 L5 -72 L2 -61 L-6 -73 L-28 -44 L-16 -46 L-45 -25 L-38 -45 L-66 -20 L-52 -40 L-74 -25 L-83 -15Z','#fffaf5');
+   ink('M32 -60 L48 -39 L33 -48 L27 -34 L29 -45 L7 -26Z M65 -34 L89 -14 L66 -23 L49 -14Z','#b9ceea');
+   ink('M-7 -74 L-25 -45 L-18 -47 L-39 -29 M5 -67 L21 -45 L16 -48 L18 -40 M32 -49 L22 -27 L30 -34 L25 -25',null,1.3,'#334d80');
+   g.restore();
+  }
+  g.save();g.scale(W/1000,sky/110);
+  ink('M0 85 Q120 79 296 109 Q388 116 545 105 Q735 92 1000 81 L1000 121 L0 121Z','#c1dcff');
+  ink('M0 89 Q180 91 265 108 L140 103 Q277 109 316 115 L0 126Z M1000 83 Q891 82 737 110 L891 94 L780 117 L1000 120Z','#edf9ff');
+  g.restore();
  }
- g.save();g.beginPath();g.rect(0,sky*1.12,W,H);g.clip();
- let floor=(x,y)=>proj([x,y,center[2]-.13*(x-center[0])-.3]);
- for(let i=-55;i<=55;i++){
-  let d=i*(ghost?1.5:4);
-  poly([floor(-120,d),floor(190,d)],i%5?'#ffffff46':'#ffffff94',i%5?1:1.6);
-  if(i%3===0)poly([floor(d,-120),floor(d,120)],'#799bc324',1);
+ g.beginPath();g.rect(0,sky*1.12,W,H);g.clip();
+ const floor=(x,y)=>proj([x,y,center[2]-.13*(x-center[0])-.3]);
+ // Sparse brush strokes on the snow preserve visual separation from the data.
+ for(let i=0;i<180;i++){
+  const x=34+78*sin(i*23.88),y=22*cos(i*42.83);
+  const width=1.35+.85*sin(44*i);
+  const a=floor(x,y);
+  if(a[0]<-scale*width||a[0]>W+scale*width||a[1]<-scale*width||a[1]>H+scale*width)continue;
+  poly([a,floor(x+.2,y+.065),floor(x+width,y-.03)],i%3?'#ffffffb9':'#8bb2e33a');
  }
- g.restore();g.save();let trees=[];
+ for(let i=-35;i<=35;i++){
+  const d=i*(ghost?2.45:5);
+  poly([floor(-120,d),floor(190,d)],i%5?'#ffffff44':'#ffffff98',i%5?1:1.75);
+ }
+ g.restore();
+ if(mode==='rider'||mode==='chase')return;
+ g.save();
+ const trees=[];
  for(let i=0;i<130;i++){
-  let x=(ghost?18:55)+(ghost?42:99)*sin(i*17.88),y=(i%2?1:-1)*((ghost?14:23)+10*sin(i*42.1)**2)+(ghost?6:0);
-  let [u,v]=floor(x,y),size=scale*(1.55+3*sin(i*16.1)**2);
-  if(u>-size&&u<W+size&&v>sky*1.12&&v<H+size)trees.push([u,v,size]);
+  const x=(ghost?18:55)+(ghost?42:99)*sin(i*17.88),y=(i%2?1:-1)*((ghost?14:23)+10*sin(i*42.1)**2)+(ghost?6:0);
+  const [u,v]=floor(x,y),size=scale*(1.55+3*sin(i*16.1)**2);
+  if(u>-size&&u<W+size&&v>sky*1.12&&v<H+size&&size<H*.58)trees.push([u,v,size]);
  }
  trees.sort((a,b)=>a[1]-b[1]).forEach(([x,y,s])=>{
-  let h=s*cos(pitch),w=s*.28;
-  poly([[x-w,y],[x+w,y],[x+s,y+s*.36]],'#739bcc52');
-  for(let j=0;j<3;j++){
-   let r=w*(1-.2*j),b=y-h*.25*j,t=b-h*.57;
-   poly([[x-r,b],[x,t],[x+r,b],[x,b+r*.6]],'#326383');
-   poly([[x,t],[x+r,b],[x,b+r*.6]],'#1b3e60');
-   poly([[x,t],[x-r*.84,mix(t,b,.84)],[x,mix(t,b,.68)],[x+r*.65,mix(t,b,.65)]],'#f3fcff');
-  }
+  g.save(); g.translate(x,y);g.scale(s/100,s/100);
+  ink('M-25 -9 Q-4 4 19 -3 L56 13 L45 11 L69 22 L37 17 L44 22Z','#4776b756');
+  const h=cos(pitch);
+  g.scale(1,.36+.64*h);
+  ink('M0 -100 L-14 -64 L-7 -66 L-21 -37 L-12 -40 L-28 -8 L-7 -12 L-10 -6 L-2 -1 L8 -7 L29 -9 L15 -30 L23 -28 L9 -57 L14 -55Z','#1e416d',2.2,'#263961');
+  ink('M-1 -88 L-12 -68 L-4 -73 L-18 -40 L-6 -44 L-24 -12 L-3 -20 L2 -31 L-3 -31 L6 -58Z','#337a95');
+  ink('M1 -101 Q0 -88 -18 -68 Q-14 -65 -8 -71 L-9 -63 L-1 -68 L8 -65 L2 -79 L12 -67Z M-5 -63 Q-7 -55 -22 -42 L-9 -46 L-12 -41 L-3 -47 L7 -49Z M-16 -34 L-28 -14 L-11 -24 L-12 -19 L-2 -29Z','#ebfaff');
+  g.restore();
  });
  g.restore();
 }
@@ -213,6 +251,18 @@ function tag(x,y,label,c){
  g.font='bold 13px Space, sans-serif';let w=g.measureText(label).width+18;
  x=clamp(x,w/2+3,W-w/2-3);y=clamp(y,14,H-16);
  g.fillStyle='#0c1932';g.beginPath();g.roundRect(x-w/2,y-13,w,26,6);g.fill();g.textAlign='center';g.fillStyle=c;g.fillText(label,x,y+5);
+}
+// The outfit stays the rider's choice in both attempts. Numbered callouts
+// preserve the original cyan / pink identities even when paths coincide.
+function turnNumber(v){
+ const [x,y]=proj(v.pos(local(v))),d=v.n===53?-1:1;
+ const u=x+d*(displaySize()*scale*.94+15),b=y-21;
+ if(u<15||u>W-15||b<15||b>H-15)return;
+ poly([[x+d*8,y],[u,b]],'#152543',3);
+ poly([[x+d*8,y],[u,b]],v.color,1.4);
+ dot([u,b],12,'#10182d');dot([u,b],10,v.color);
+ g.font='bold 11px "Space Grotesk",sans-serif';
+ g.textAlign='center';g.fillStyle='#10182d';g.fillText(v.n,u,b+4);
 }
 function peak(v){
  let [x,y]=proj(v.pos(v.pt/v.duration)),r=9;
@@ -302,15 +352,17 @@ function readout(v){
  for(const b of $('rows').children)b.setAttribute('aria-pressed',+b.dataset.turn===v.n);
 }
 function draw(){
+ if(!W||!H||!views||!canvas.width||!canvas.height)return;
  camera();scenery();g.save();
  const single=mode==='chase'||mode==='rider';
- if(single){g.beginPath();g.rect(0,H*clamp(.27-.17*pitch,.03,.24)*1.12,W,H);g.clip()}
+ if(single){g.beginPath();g.rect(0,horizon()*1.12,W,H);g.clip()}
  const visible=single&&ghost?[focus]:views;
  visible.forEach(trail);
  if($('ribbon').getAttribute('aria-pressed')==='true')visible.forEach(ribbon);
  g.restore();if(!single)views.forEach(peak);
  const v=ghost?focus:active();
  headingGuides(v);
+ if(ghost&&!single)views.forEach(turnNumber);
  (single?[v]:ghost?views:[active()]).forEach(rider);
  readout(v);
  $('seek').value=phase*10000;$('seek').setAttribute('aria-valuetext',ghost?Math.round(phase*100)+' percent':(phase*11.76).toFixed(2)+' seconds');$('time').textContent=ghost?(phase*100).toFixed(1)+'%':(phase*11.76).toFixed(1)+' s';
@@ -318,7 +370,7 @@ function draw(){
 }
 function setCamera(m){
  $('ghost').setAttribute('aria-pressed',ghost&&m!=='chase'&&m!=='rider');
- mode=m;orbitOffset=.38;angle=m==='rider'?-.54:m==='top'?0:ghost?-.34:-.12;pitch=m==='rider'?.31:m==='top'?pi/2:m==='chase'?.81:.77;zoom=1;
+ mode=m;orbitOffset=-.77;angle=m==='rider'?-.54:m==='top'?0:ghost?-.34:-.12;pitch=m==='rider'?.31:m==='top'?pi/2:m==='chase'?.59:.77;zoom=1;
  ['rider','orbit','top','chase'].forEach(id=>$(id).setAttribute('aria-pressed',m===id));draw()
 }
 let raf;function pause(){

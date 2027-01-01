@@ -55,3 +55,33 @@
   if("ResizeObserver" in window)new ResizeObserver(draw).observe(canvas);else window.addEventListener("resize",draw);
   select(mode);
 })();
+
+// Keep the selected illustration while switching between the two local players.
+// A newly loaded player receives the latest choice, even during a rapid scene change.
+(() => {
+  const panel = document.querySelector('.replay-crew');
+  const player = document.getElementById('player');
+  if (!player || !panel || location.origin === 'null') return;
+  const picks = [...panel.querySelectorAll('button[data-rider]')];
+  let selected = 'tide';
+  function paint(id) {
+    if (!picks.some(b => b.dataset.rider === id)) return;
+    selected = id;
+    for (const button of picks) {
+      button.setAttribute('aria-pressed', String(button.dataset.rider === id));
+    }
+  }
+  function show() {
+    player.contentWindow?.postMessage({type:'slopetape-rider',id:selected}, location.origin);
+  }
+  for (const button of picks) {
+    button.addEventListener('click', () => { paint(button.dataset.rider); show(); });
+  }
+  window.addEventListener('message', event => {
+    if (event.origin === location.origin && event.source === player.contentWindow &&
+        event.data?.type === 'slopetape-rider') paint(event.data.id);
+  });
+  player.addEventListener('load', show);
+  panel.hidden = false;
+  show();
+})();

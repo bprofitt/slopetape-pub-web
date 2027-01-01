@@ -17,7 +17,7 @@ footer{text-align:center;padding:6px}footer a{color:white;padding:5px}
 /* Comparison instruments stay outside the snow view, including on phones. */
 .compare .cams,.compare .choice{top:10px}
 .compare .cams{left:10px}
-.compare .choice{right:10px}
+.compare .choice{left:auto;right:10px}
 .compare #plane{border-left:2px solid #10182d}
 .compare .zoom{right:10px;bottom:10px}
 .compare .zoom button{min-height:36px;width:36px}
@@ -69,3 +69,20 @@ footer{text-align:center;padding:6px}footer a{color:white;padding:5px}
 .heading{display:flex;justify-content:center;align-items:center;gap:clamp(7px,3vw,26px);font-size:clamp(11px,2vw,14px);background:#10182d;padding:2px 3px 6px;font-variant-numeric:tabular-nums}
 .heading span:first-child{color:#c6d5e8}
 .heading span:nth-child(3){color:#ffbc52}
+
+/* The rider selector stays off the snow and never intercepts an orbit gesture. */
+.kit{display:flex;align-items:center;gap:7px}
+.kit span{font-size:13px;color:#c6d5e8}
+#character{border-left:5px solid var(--swatch,#02dec2);padding-inline:10px 6px}
+.rail{min-width:0}
+@media(max-width:750px){
+ .kit span{display:none}
+ .transport{gap:7px;padding-inline:8px}
+}
+@media(max-width:460px){
+ #play{min-width:36px;font-size:16px}
+ #play:after,#play[aria-label=Pause]:after{content:none}
+ .transport{gap:5px;padding-inline:6px}
+ #speed,#character{padding-inline:3px}
+ .transport output{min-width:38px;text-align:center}
+}

@@ -9,18 +9,18 @@
   <meta property="og:description" content="Turn your existing smartwatches into high-resolution motion sensors. Explore every turn, compare your technique and discover how you move down the mountain.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://slopetape.com/assets/slopetape-header-art.webp">
-  <meta property="og:image:alt" content="Low-poly snowboard and alpine skis on teal and magenta tape stripes">
+  <meta property="og:image:alt" content="Illustration of Tide carving a snowboard alongside Flare on skis, with a watch on each boot">
   <title>SlopeTape — Invite-only beta for snowboarders and skiers</title>
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="stylesheet" href="brand.css">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=crew1">
   <script defer src="assets/field-motion.js"></script>
   <script defer src="turns.js"></script>
   <script defer src="review.js"></script>
   <script defer src="gallery.js?v=heading1"></script>
-  <script defer src="lessons.js"></script>
-  <script defer src="app.js"></script>
-  <script defer src="mountain/switch.js?v=heading1"></script>
+  <script defer src="lessons.js?v=crew1"></script>
+  <script defer src="app.js?v=crew1"></script>
+  <script defer src="mountain/switch.js?v=ink2"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -47,8 +47,8 @@
             <a class="secondary beta-link" href="#beta">Invite-only beta</a>
           </div>
         </div>
-        <figure class="rig" aria-label="Two boot watches, a snowboard and a pair of skis">
-          <img class="gear-art" src="assets/slopetape-header-art.webp" width="1672" height="941" alt="Snowboard and skis on a mountain in the SlopeTape colours" fetchpriority="high">
+        <figure class="rig" aria-label="Watch positions by sport">
+          <img class="gear-art" id="sport-art" src="assets/slopetape-header-art.webp" width="1672" height="941" alt="Tide carving a snowboard with a watch on each boot. Flare follows on skis." fetchpriority="high">
           <div class="watches" aria-hidden="true">
             <div class="watch watch-a"><span class="dial"><i>● REC</i><b>FRONT</b><svg viewBox="0 0 100 24"><path d="M1 15H16L21 8L25 20L30 15H40Q49 -7 54 11T63 17L69 6L74 17L79 14H99"/></svg></span></div>
             <div class="watch watch-b"><span class="dial"><i>● REC</i><b>REAR</b><svg viewBox="0 0 100 24"><path d="M1 15H30L35 11L39 18L44 15H49Q58 -7 63 12T72 17L78 7L83 15H99"/></svg></span></div>
@@ -89,6 +89,18 @@
         <div class="summit-intro">
           <h2 id="mountain-title">Replay your run</h2>
           <p>Follow a simulated ride down the real piste at Spitzingsee. Then line up two recorded turns on an illustrative slope. Where would you start setting up for the next one?</p>
+        </div>
+        <div class="replay-crew" hidden>
+          <div class="crew-heading">
+            <h3 id="rider-pick">Pick your rider</h3>
+            <p>Same run, different look.</p>
+          </div>
+          <div class="rider-picks" role="group" aria-labelledby="rider-pick">
+            <button type="button" data-rider="tide" aria-pressed="true" aria-controls="player"><span aria-hidden="true"></span>Tide</button>
+            <button type="button" data-rider="flare" aria-pressed="false" aria-controls="player"><span aria-hidden="true"></span>Flare</button>
+            <button type="button" data-rider="volt" aria-pressed="false" aria-controls="player"><span aria-hidden="true"></span>Volt</button>
+            <button type="button" data-rider="ember" aria-pressed="false" aria-controls="player"><span aria-hidden="true"></span>Ember</button>
+          </div>
         </div>
         <div class="deck">
           <div class="deck-head">
@@ -261,22 +273,42 @@
           <title id="edge-desc">Front boot still on the heel edge, rear boot tipping onto the toes.</title>
           <defs>
             <pattern id="cord" width="13" height="14" patternUnits="userSpaceOnUse" patternTransform="skewX(-35)"><path d="M1 0V14" stroke="#7993bc" stroke-width="2"/></pattern>
-            <g id="binding">
-              <path d="M-78 -17L-76 -97L-61 -90L-47 -29L47 -29L62 -17Z" fill="#121d35" stroke="#a9bbdd" stroke-width="3"/>
-              <path d="M-64 -101L-4 -99L10 -57L31 -45L55 -39Q70 -35 67 -19L-65 -18L-58 -52Z" fill="#263e61" stroke="#e5edf9" stroke-width="3"/>
-              <path d="M-61 -94L-39 -92L-33 -54L-45 -34L-65 -32L-58 -54Z" fill="#13243d"/>
-              <path d="M-39 -85H-5M-34 -73H-1M-29 -61H2" stroke="#a6bee2" stroke-width="4"/>
-              <path d="M-62 -54L-13 -68L-4 -48L-52 -37Z M16 -47L35 -43L27 -16H9Z" fill="currentColor" stroke="#0f1930" stroke-width="2"/>
-              <path d="M-68 -22H70L64 -12H-67Z" fill="#8298bf"/>
+            <pattern id="jacket-folds" width="95" height="93" patternUnits="userSpaceOnUse" patternTransform="rotate(-16)">
+              <rect width="95" height="93" fill="#455b8a"/>
+              <path d="M0 0H95V14L32 44L95 28V42L0 77V60L55 30L0 49Z" fill="#273962"/>
+              <path d="M0 90L82 57L48 83L95 65V79L33 93Z" fill="#7793c2"/>
+            </pattern>
+            <pattern id="deck-art" x="0" y="0" width="600" height="480" patternUnits="userSpaceOnUse">
+              <rect width="600" height="480" fill="#1e3150"/>
+              <path fill="#6883b3" d="M0 447L331 310H449L169 435L346 389L231 440H0M356 428L600 327V433Z"/>
+              <path d="M0 425L317 334L278 372L506 333L216 418L265 380Z" fill="#fff2d6"/>
+              <path d="M59 423L221 368L134 415ZM313 413L585 322L565 341Z" fill="#31e6cf"/>
+              <path d="M437 427L537 378L491 386L593 342L598 382Z" fill="#ff6cc0"/>
+            </pattern>
+            <g id="binding" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M-78 -17L-81 -99Q-74 -106 -60 -91L-48 -37L41 -27L64 -14Z" fill="#314164" stroke="#a9bbdd" stroke-width="3"/>
+              <path d="M-78 -90L-67 -83L-59 -51L-73 -55Z" fill="currentColor"/>
+              <path d="M-68 -103Q-44 -114 -10 -105L-1 -99L5 -70Q17 -51 38 -46Q67 -44 68 -24L58 -18H-62Q-73 -26 -62 -57Z" fill="#516991" stroke="#090f20" stroke-width="5"/>
+              <path d="M-67 -102L-8 -101L1 -76L-42 -81L-52 -48L-65 -43L-60 -66Z" fill="#9eb8de"/>
+              <path d="M-12 -97L1 -64Q16 -54 30 -47L7 -42L-12 -59L-36 -50L-42 -81Z" fill="#182744"/>
+              <path d="M-49 -76L-26 -80L-36 -40L12 -46L28 -33L56 -34L65 -25L-63 -21L-60 -47Z" fill="#182341"/>
+              <path d="M-64 -101Q-33 -109 -10 -101M23 -47Q58 -43 64 -33" stroke="#fffae5" stroke-width="5" fill="none"/>
+              <path d="M-15 -81L-1 -84M-12 -73L2 -76M-8 -65L5 -69M-2 -57L10 -62" stroke="#becff2" stroke-width="3"/>
+              <path d="M-65 -48L-18 -68L-6 -48L-50 -29Z M18 -51L39 -45L29 -16H11Z" fill="currentColor" stroke="#0c152b" stroke-width="3"/>
+              <path d="M-54 -48L-21 -62M22 -47L34 -44" stroke="#fff9de" stroke-width="3"/>
+              <path d="M-46 -52L-28 -60L-22 -49L-40 -41ZM20 -36L33 -32L30 -25L17 -29Z" stroke="#080f21" fill="#e1efff" stroke-width="3"/>
+              <path d="M-68 -22H70L64 -12H-67Z" fill="#819fc6" stroke="#0b1325" stroke-width="3"/>
+              <path d="M-52 -17H-46M-36 -17H-30M-20 -17H-14M37 -17H55" stroke="#10182d" stroke-width="3"/>
               <rect x="-89" y="-13" width="178" height="13" rx="4" fill="currentColor" stroke="#0b1325" stroke-width="2"/>
+              <path d="M-75 -8H-16L-40 -5H-75Z" fill="white"/>
               <circle cx="-85" cy="-4" r="4" fill="white"/><circle cx="85" cy="-4" r="4" fill="white"/>
             </g>
           </defs>
           <path d="M0 249H600V280H0Z" fill="#d0def5"/><path d="M0 249H600V280H0Z" fill="url(#cord)"/>
           <path d="M0 249H600" stroke="white" stroke-width="4"/>
           <path d="M300 43V238" stroke="#415373" stroke-dasharray="4 5"/>
-          <g class="boot-front"><path id="front-shin" fill="#3d5979"/><g id="front-foot"><use href="#binding"/></g><circle id="front-watch" r="13" fill="#0b1325" stroke="currentColor" stroke-width="5"/></g>
-          <g class="boot-rear"><path id="rear-shin" fill="#3d5979"/><g id="rear-foot"><use href="#binding"/></g><circle id="rear-watch" r="13" fill="#0b1325" stroke="currentColor" stroke-width="5"/></g>
+          <g class="boot-front"><path id="front-shin" fill="url(#jacket-folds)" stroke="#0b1325" stroke-width="4"/><g id="front-foot"><use href="#binding"/></g><circle id="front-watch" r="13" fill="#0b1325" stroke="currentColor" stroke-width="4"/></g>
+          <g class="boot-rear"><path id="rear-shin" fill="url(#jacket-folds)" stroke="#0b1325" stroke-width="4"/><g id="rear-foot"><use href="#binding"/></g><circle id="rear-watch" r="13" fill="#0b1325" stroke="currentColor" stroke-width="4"/></g>
           <g fill="#eaf1ff" text-anchor="middle" font-size="21" font-weight="700">
             <text id="front-label" x="150" y="27">Front · heel</text><text id="rear-label" x="450" y="27">Rear · toe</text>
             <text x="300" y="315" id="travel">Slide towards toes →</text>
@@ -284,7 +316,7 @@
           <circle id="contact" cx="530" cy="248" r="13" stroke="#ffba58" stroke-width="5" fill="#ffba5840"/>
           <g stroke-linejoin="round" stroke-linecap="round">
             <path d="M75 366H525Q594 366 550 415H50Q6 366 75 366Z" fill="#334365"/>
-            <path id="deck" fill="#495e86" stroke="#f0f4ff" stroke-width="3"/>
+            <path id="deck" fill="url(#deck-art)" stroke="#f0f4ff" stroke-width="3"/>
             <path id="stripe-front" stroke="#31e6cf" stroke-width="34" stroke-linecap="butt"/>
             <path id="stripe-rear" stroke="#ff6cc0" stroke-width="34" stroke-linecap="butt"/>
             <path id="heel-rail" fill="none" stroke="#e1edff" stroke-width="5"/>
@@ -343,15 +375,21 @@
             <svg viewBox="0 0 480 143" role="img" aria-labelledby="plan-title">
               <title id="plan-title">Example snowboard viewed from above, nose to the left. Regular stance, 56 centimetres between centres. Front binding plus 15 degrees, rear minus 9 degrees.</title>
               <defs>
-                <g id="disc">
+                <g id="disc" stroke-linejoin="round">
                   <circle r="23" fill="#121d35" stroke="currentColor" stroke-width="2"/>
                   <rect x="-15" y="-35" width="30" height="70" rx="11" fill="currentColor" stroke="#10182d" stroke-width="2"/>
-                  <path d="M-12 -17H12 M-12 15H12 M0 -32V31" stroke="#10182d" stroke-width="3"/>
+                  <path d="M-10 -27Q0 -35 10 -27L8 24L-7 26Z" fill="#162844"/>
+                  <path d="M-14 -20H14V-11H-14ZM-14 11H14V18H-14Z" fill="#e7edff" stroke="#10182d" stroke-width="2"/>
+                  <path d="M-12 28Q0 22 12 28L9 34H-9Z" fill="#516991" stroke="#10182d" stroke-width="2"/>
                   <path d="M-5 -23L0 -29L5 -23" stroke="#10182d" stroke-width="3" fill="none"/>
                   <circle r="5" fill="#10182d" stroke="white" stroke-width="2"/>
                 </g>
               </defs>
               <path d="M15 74Q15 31 63 31C166 37 318 37 418 31Q465 31 465 74Q465 115 418 113C312 106 174 106 62 113Q15 115 15 74" fill="#1e3150" stroke="#10182d" stroke-width="3"/>
+              <path d="M22 82Q19 50 42 46L115 38L49 52L69 51Z" fill="#20dfc4"/>
+              <path d="M103 106L258 37L231 60L343 38L191 106L220 78Z" fill="#eff3ff"/>
+              <path d="M368 107L452 67L425 90L454 81Q452 102 421 105Z" fill="#ff6cc0"/>
+              <path d="M194 106L289 60L246 91L301 77L220 108Z" fill="#7792c1"/>
               <path d="M30 74H450" stroke="#a3bad7" stroke-width="1.5" stroke-dasharray="4 4"/>
               <path d="M158 32V16H322V32" stroke="#405074" stroke-width="2" fill="none"/>
               <rect x="203" y="2" width="74" height="26" fill="#f4f7ff"/>
@@ -361,8 +399,8 @@
                 <text x="240" y="22">56 cm</text>
                 <text x="158" y="135">Front +15°</text>
                 <text x="322" y="135">Rear −9°</text>
-                <text x="71" y="65" fill="#f4f7ff">Nose</text>
-                <text x="408" y="65" fill="#f4f7ff">Tail</text>
+                <text x="71" y="65" stroke="#10182d" stroke-width="4" paint-order="stroke" fill="#f4f7ff">Nose</text>
+                <text x="408" y="65" stroke="#10182d" stroke-width="4" paint-order="stroke" fill="#f4f7ff">Tail</text>
               </g>
             </svg>
             <figcaption>Measure between the binding centres and note both rotations. This example shows a regular stance.</figcaption>
@@ -422,14 +460,14 @@
           <h2 id="practice-title">Can I practise this at home?</h2>
           <p>Want another go at that turn without another lift ride? Try the same pitch twice on your laptop.</p>
           <p>In <b>Game mode</b>, roll both watches together. On the next pass, let one foot lead by a beat. What changed in your tracks? You can try it with the keyboard too.</p>
-          <p>The board and snow are simulated. Take one idea back to the piste and see if you can feel it there.</p>
+          <p>Choose your rider before you start. Take one idea back to the piste and see if you can feel it there.</p>
         </div>
         <figure>
-          <video controls playsinline preload="none" width="864" height="486" poster="assets/freestyle.webp" aria-label="Desktop practice demo with a snowboarder carving, jumping and landing on simulated terrain" aria-describedby="clip-caption">
+          <video controls playsinline preload="none" width="960" height="540" poster="assets/freestyle.webp" aria-label="Desktop practice demo with four riders on a simulated alpine course" aria-describedby="clip-caption">
             <source src="assets/freestyle.mp4" type="video/mp4">
             <a href="assets/freestyle.mp4">Watch the practice clip</a>
           </video>
-          <figcaption id="clip-caption">Silent clip from the Linux desktop renderer. Scripted inputs drive the rider on simulated snow. Speed and weight shift are simulated.</figcaption>
+          <figcaption id="clip-caption">Tide, Flare, Volt and Ember in the Linux desktop game. Press B to change riders. This silent clip uses scripted inputs and simulated snow.</figcaption>
         </figure>
       </div>
     </section>

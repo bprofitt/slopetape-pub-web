@@ -1,5 +1,130 @@
 // The landing page already supplies these links for embedded players.
 if (window.frameElement?.id === 'player') document.querySelector('footer').hidden = true;
+
+// A character belongs to this page view only. Loading a new scene never
+// reads a browser identifier, writes storage, or modifies the recording.
+const wardrobe = {
+ // Midtone, ink shadow and rim light are separate inks for every material.
+ tide:  {shell:['#08d1bb','#08728a','#99fff1'],pants:['#304969','#17243d','#6386a6'],lens:['#ff852a','#cf3144','#ffdd55']},
+ flare: {shell:['#ff418e','#9d2767','#ffacca'],pants:['#6254ab','#362969','#a799ff'],lens:['#16dfff','#2449c1','#bcffff']},
+ volt:  {shell:['#ffed3b','#ed8c22','#ffffbb'],pants:['#394277','#21224d','#7488c7'],lens:['#ff4297','#9e1d88','#ffc2c6']},
+ ember: {shell:['#ff502f','#c52744','#ffb15e'],pants:['#116178','#17334f','#409c9e'],lens:['#20dfbb','#1668a9','#dbffbd']}
+};
+const character = document.getElementById('character');
+function chooseCharacter(id,notify){
+ if(typeof id!=='string'||!Object.hasOwn(wardrobe,id))return;
+ character.value=id;
+ character.style.setProperty('--swatch',wardrobe[id].shell[0]);
+ if(typeof draw==='function')draw();
+ if(notify && parent!==window && location.origin!=='null')
+  parent.postMessage({type:'slopetape-rider',id},location.origin);
+}
+character.onchange=()=>chooseCharacter(character.value,true);
+window.addEventListener('message',e=>{
+ if(e.source===parent && e.origin===location.origin && e.data?.type==='slopetape-rider')
+  chooseCharacter(e.data.id,false);
+});
+
+// Reusable drawn shapes for the articulated rig. Ink widths are in the
+// local coordinate system of each panel, keeping close-ups crisp.
+const inks=new Map(), outline='#111932', snow='#fffbe8';
+function ink(d,fill,weight=0,stroke=outline){
+ if(!inks.has(d))inks.set(d,new Path2D(d));
+ const path=inks.get(d);
+ if(fill){g.fillStyle=fill;g.fill(path)}
+ if(weight){g.lineWidth=weight;g.strokeStyle=stroke;g.stroke(path)}
+}
+function helmet(id,kit,turn,face,up){
+ const light=id==='tide'||id==='ember';
+ const shell=light?[snow,'#adb9d2','#ffffff']:id==='volt'?kit.pants:['#2e3458','#171d34','#595787'];
+ const [gold,ruby,lemon]=kit.lens;
+ // Earpiece, shell, turned helmet vents, strap and wrap-around mirror.
+ ink('M-42 -10 Q-44 -41 -4 -43 Q44 -40 46 -1 L41 34 Q33 53 13 54 L-17 49 Q-43 39 -42 -10Z','#20243d',6);
+ ink('M-25 13 L25 12 L39 27 L29 46 L18 51 L-10 33 L13 40Z','#434768');
+ ink('M-49 4 C-56 -33 -30 -54 0 -54 Q40 -55 48 -20 L50 -5 L32 7 L-29 17 Q-49 14 -49 4Z',shell[0],6);
+ ink('M-45 3 Q-45 -34 -19 -42 Q-34 -21 -25 -13 L-13 -21 L-21 -5 L43 -16 L39 2 L-34 13Z',shell[1]);
+ ink('M-26 -34 Q-6 -55 25 -37 L9 -38 L16 -31 L1 -34Z',shell[2]);
+ g.save();
+ g.translate(turn*15,up*18);
+ ink('M-18 -35 L-13 -25 M-7 -37 L-2 -27',null,4,outline);
+ g.restore();
+ ink('M-48 -6 Q-25 -1 46 -13 L45 2 Q12 11 -46 9Z',kit.shell[1],5);
+ ink('M-43 1 L29 -2',null,3,kit.shell[2]);
+ // Move around the shell as the rider turns away. The lens disappears at the back.
+ if(face<=-.48){
+  ink('M-25 16 L14 16 L22 23 L-26 22Z M-34 25 L-9 27 L-14 32 L-36 29Z',shell[1]);
+ }else{
+  g.save();
+  g.translate(turn*33,up*17);g.scale(.36+.64*clamp((face+.46)/1.46,0,1),1);
+  ink('M-46 -14 Q-15 -25 44 -18 Q53 -10 44 14 Q40 23 19 24 L4 14 Q1 11 -9 23 Q-39 28 -43 15Z',ruby,8);
+  ink('M-42 -12 Q-20 -21 44 -15 L42 5 L26 0 L19 7 L-4 -1 L-19 10 L-28 4 L-39 8Z',gold);
+  ink('M-38 -9 Q-13 -18 40 -12 L15 -5 L19 -8 L-36 0Z',lemon);
+  ink('M-21 -13 L-31 6 L-26 6 L-11 -15Z M-6 -14 L-15 -2 L-13 -2 L-1 -14Z','#ffffff');
+  g.restore();
+ }
+ ink('M-47 -13 Q-4 -28 40 -20 L53 -15 L26 -15 Q-16 -15 -45 -8Z',shell[0],4);
+ if(Math.abs(turn)>.54){
+  g.save();g.scale(Math.sign(turn),1);
+  ink('M-44 8 Q-38 0 -27 4 Q-14 8 -19 25 Q-25 38 -39 28Z',shell[1],5);
+  ink('M-37 12 L-25 10 L-33 21 L-24 19',null,3,kit.shell[0]);g.restore();
+ }
+}
+function coat(id,kit,back){
+ const [cloth,dark,high]=kit.shell;
+ const hem=id==='flare'?76:96;
+ ink('M-39 15 L35 17 L44 103 Q0 113 -41 103Z','#242946',6);
+ g.save();g.scale(1,hem/96);
+ ink('M-52 15 Q-53 -5 -22 -12 Q7 -19 41 -6 Q54 0 52 20 L44 61 L50 73 L45 75 L49 91 Q42 104 -12 102 Q-52 100 -49 88 L-45 75 L-51 64 L-44 62Z',cloth,6);
+ ink('M-47 15 L-22 31 L-37 29 L-20 72 L-36 63 L-19 81 L-38 79 L40 88 L44 92 Q11 104 -42 95 L-42 71 L-47 65 L-42 62Z',dark);
+ ink('M20 -8 Q47 -4 48 10 L42 39 L37 12 L25 21 L32 8 L14 4Z',high);
+ if(id==='tide'){
+  ink('M-46 54 L45 11 L43 33 L-45 70Z',snow);
+  ink('M-48 54 L46 10 M-43 74 L18 49',null,3);
+  ink('M25 29 L36 23 L30 34 L38 32 L20 45 L27 36 L20 37Z',cloth);
+ }else if(id==='volt'){
+  ink('M-31 -6 L-17 -6 L-11 38 L15 38 L20 -6 L34 -1 L27 40 L43 49 L45 97 L-45 97 L-42 50 L-25 42Z',kit.pants[1],4);
+  ink('M-20 52 L21 51 L20 73 L-20 75Z',kit.pants[0],2);
+  ink('M-15 58 L12 57',null,3,high);
+ }else if(id==='ember'){
+  ink('M8 16 L36 15 L36 24 L23 24 L36 39 L25 54 L6 49 L7 40 L20 43 L7 29Z',snow,2);
+  ink('M-44 82 Q-12 91 45 83 L46 92 Q8 101 -44 93Z',outline);
+  ink('M-39 89 Q0 96 41 88',null,3,snow);
+ }else{
+  ink('M-46 23 L-26 38 L20 29 L45 15 L41 37 L21 56 L-17 61 L-44 50Z',outline);
+  ink('M-36 33 L-17 41 L34 30 L-2 48Z',kit.lens[0]);
+ }
+ if(!back){
+  ink('M1 0 L5 49 L1 95 M-35 65 L-23 81 M36 60 L22 79',null,3);
+  ink('M7 17 L10 32',null,3,snow);
+ }else if(id==='volt'){
+  ink('M-31 21 Q-29 1 11 8 Q33 7 34 29 L36 75 Q26 88 -32 81Z','#36385f',6);
+  ink('M-29 28 L29 25 L29 40 L17 48 L-14 51 L-29 38Z','#605698',3);
+  ink('M-18 17 L-15 68 M15 15 L16 67',null,5,cloth);
+  ink('M-19 53 L-16 60 M16 52 L17 59',null,6,outline);
+ }
+ g.restore();
+ ink('M-39 -2 Q-34 -18 -9 -16 L38 -9 Q46 8 20 24 L-4 30 Q-33 18 -39 -2Z',id==='flare'?kit.lens[0]:dark,5);
+ ink('M-34 -4 L-17 11 L20 17 L4 22 L-22 15Z',high);
+}
+function panel(type,colors,trim){
+ const [cloth,dark,high]=colors;
+ ink('M-47 4 Q-49 -14 -12 -15 Q39 -19 48 -4 L41 38 L49 54 L43 56 L46 92 L39 106 Q12 113 -37 106 L-41 91 L-47 76 L-39 70Z',cloth,8);
+ ink('M-41 -1 L-14 19 L-27 21 L7 47 L-29 37 L-15 64 L-37 72 L35 92 L37 103 L-34 103 L-35 81 L-40 76 L-34 66Z',dark);
+ ink('M-29 -9 Q0 -15 41 -2 L35 27 L25 5 L-3 5 L5 1Z M33 37 L43 52 L18 57Z',high);
+ if(type==='arm'){
+  ink('M-40 38 L41 29 L42 42 L-39 51Z',trim,2);
+ }else if(type==='elbow'){
+  ink('M-40 79 L41 80 L38 101 L-37 104Z',outline);
+  ink('M-35 85 L37 85',null,4,trim);
+ }else if(type==='cargo'){
+  ink('M-24 36 L31 33 L30 69 L-19 72Z',dark,4);
+  ink('M-24 36 L31 33 L28 42 L-20 48Z',high,3);
+  ink('M-5 41 L11 40',null,4,trim);
+ }else{
+  ink('M-41 53 L39 42 M-32 58 L17 53',null,3,high);
+  ink('M-38 78 L38 81 L36 94 L-35 91Z',outline);
+ }
+}
 // Board local axes: nose +i, rider's left +j, up +l. Positive roll lifts +j.
 function deckFrame(position,t,r,grade,s,dx=0,dy=0){
  const [x,y,z]=position;
@@ -14,27 +139,10 @@ function rider(v){
  const f=local(v),position=v.pos(f),[x,y,z]=position;
  const {roll,heading,instruments,grade}=pose(v);
  const rad=pi/180;
+ const size=v.mountain?markerSize():displaySize();
  const {P,surface}=v.mountain
-  ?deckFrame(position,heading*rad,roll*rad,0,clamp((W<600?34:60)/scale,1,300),v.dx,v.dy)
-  :deckFrame(position,heading*rad,roll*rad,grade,displaySize());
- const shade=(c,k)=>'#'+[1,3,5].map(i=>clamp(Math.round(parseInt(c.slice(i,i+2),16)*k),0,255).toString(16).padStart(2,'0')).join('');
- const faces=[];
- function face(points,c){
-  const vertices=points.map(P);
-  const depth=vertices.reduce((sum,[X,Y,Z])=>sum+((X-x)*sin(angle)+(Y-y)*cos(angle))*cos(pitch)-(Z-z)*sin(pitch),0)/points.length;
-  faces.push({depth,points:vertices.map(proj),c})
- }
- function link(A,B,c){
-  for(let i=0;i<A.length;i++){
-   let j=(i+1)%A.length;
-   face([A[i],A[j],B[j],B[i]],shade(c,.72+.28*cos(i*2*pi/A.length+1)));
-  }
- }
- function solid(c,rows,n=8){
-  let rings=rows.map(([x,y,z,w,d])=>Array.from({length:n},(_,i)=>[x+w*cos(2*pi*i/n),y+d*sin(2*pi*i/n),z]));
-  face(rings[0],shade(c,.65));for(let i=1;i<rings.length;i++)link(rings[i-1],rings[i],c);face(rings.at(-1),c)
- }
- const navy='#233553',black='#121e39',ice='#f3fbff',accent=v.color;
+  ?deckFrame(position,heading*rad,roll*rad,0,size,v.dx,v.dy)
+  :deckFrame(position,heading*rad,roll*rad,grade,size);
  let shadow=Array.from({length:18},(_,i)=>proj(surface(.32+.84*cos(i*pi/9),.14+.24*sin(i*pi/9),.002)));
  poly(shadow,'#44699645');
  // Use the deck's own transform, including the snow grade and the camera.
@@ -56,32 +164,99 @@ function rider(v){
    }
   }
  }
- const deck=[[-.815,-.05],[-.76,-.132],[-.57,-.15],[0,-.132],[.59,-.15],[.77,-.132],[.825,-.056],[.825,.056],[.77,.132],[.59,.15],[0,.132],[-.57,.15],[-.76,.132],[-.815,.05]];
- const skin=h=>deck.map(([i,j])=>[i,j,h+Math.max(0,Math.abs(i)-.6)*.36]);
- link(skin(0),skin(.035),black);
- const upper=skin(.035);
- for(let i=0;i<6;i++)face([upper[i],upper[i+1],upper[12-i],upper[13-i]],i===1||i===4?navy:accent);
- face([upper[6],upper[7],[.71,0,.084]],ice);
- const bend=.045+.06*v.rate(f)/60;
- for(let d of [-1,1]){
-  let X=d*.275;
-  solid(black,[[X,-.015,.035,.086,.164],[X,-.015,.104,.081,.165],[X,.04,.16,.073,.085]]);
-  solid(ice,[[X,0,.098,.086,.04],[X,0,.127,.084,.034]]);
-  solid(navy,[[X,.04,.12,.099,.098],[X*1.04,-.11,.45-bend,.094,.1],[d*.12,.07,.78-bend,.126,.143]]);
+ // The deck and illustrated rails share one exact 3D frame. The body is a
+ // stylised pose only. Project its joints, then ink the foreshortened panels
+ // in their own local frames. This avoids mesh seams at close zoom.
+ g.save();
+ g.lineCap='round';g.lineJoin='round';
+ const id=character.value,kit=wardrobe[id];
+ const screen=point=>proj(P(point));
+ const layers=[];
+ const far=([X,Y,Z])=>((X-x)*sin(angle)+(Y-y)*cos(angle))*cos(pitch)-(Z-z)*sin(pitch);
+ const depth=p=>far(P(p));
+ const unit=scale*size;
+ const point=(i,j)=>screen([i,j,.04+Math.max(0,Math.abs(i)-.61)**2*1.6]);
+ const rail=[];
+ for(const d of [1,-1]){
+  for(let i=0;i<=6;i++){
+   const a=pi*(i/6-.5);
+   rail.push(point(d*(.66+.17*cos(a)),d*.151*sin(a)));
+  }
+  rail.push(point(0,d*.13));
  }
- solid(accent,[[0,.07,.69-bend,.235,.155],[.018,.045,.93-bend,.194,.145],[.05,-.055,1.165-bend,.237,.153],[.055,-.05,1.21-bend,.13,.115]]);
- solid(black,[[0,.07,.69-bend,.237,.158],[.003,.064,.75-bend,.232,.16]]);
- solid(ice,[[.036,-.02,1.08-bend,.228,.161],[.05,-.055,1.155-bend,.242,.16]]);
- for(let d of [-1,1]){
-  let z=1.14-bend+d*.04, reach=.56+d*.07;
-  const arm=(x,y,z,r)=>Array.from({length:8},(_,i)=>[x,y+r*cos(pi*i/4),z+r*sin(pi*i/4)]);
-  const shoulder=arm(d*.17+.045,-.045,z,.102),elbow=arm(d*.405,-.07,z-.18,.084),cuff=arm(d*reach,-.2,z-.23,.068);
-  link(shoulder,elbow,accent);link(elbow,cuff,accent);face(cuff,navy);
-  solid(black,[[d*(reach+.035),-.222,z-.342,.05,.06],[d*(reach+.025),-.214,z-.27,.075,.09],[d*reach,-.20,z-.21,.07,.075]]);
+ poly(rail,outline);poly([...rail,rail[0]],outline,Math.max(2,unit*.044));
+ poly(rail,v.color);poly([...rail,rail[0]],snow,Math.max(.7,unit*.009));
+ for(const d of [-1,1]){
+  poly([point(d*.52,-.14),point(d*.7,-.14),point(d*.58,.14),point(d*.4,.14)],outline);
+  poly([point(d*.62,-.13),point(d*.54,.12),point(d*.58,-.02)],snow);
  }
- let Z=1.335-bend;
- solid(black,[[.068,-.078,Z-.166,.088,.092],[.068,-.078,Z,.132,.138],[.068,-.078,Z+.089,.117,.12]]);
- solid(ice,[[.068,-.078,Z+.031,.154,.16],[.068,-.078,Z+.127,.129,.135],[.068,-.078,Z+.18,.066,.075]],10);
- solid('#ffae47',[[.139,-.161,Z-.064,.078,.081],[.139,-.161,Z+.015,.101,.099],[.139,-.161,Z+.043,.074,.075]]);
- faces.sort((a,b)=>b.depth-a.depth).forEach(o=>{poly(o.points,o.c);poly([...o.points,o.points[0]],o.c,.6)});
+ const bend=clamp(v.rate(f)/60,0,1);
+ const flex=.065*bend+.09*Math.abs(sin(roll*rad));
+ // Flexion and counterbalance keep the helmet above the hips through the roll.
+ const balance=sin(roll*rad)*.60;
+ const hip=[.02,.08+.35*balance,.78-flex];
+ const neck=[.115,(v.mountain ? .01 : -.095)+balance*.99,1.265-flex*1.35];
+ const head=[neck[0]+.055,neck[1]-.039+balance*.19,neck[2]+.179];
+ const up=clamp(sin(pitch),0,1);
+ const view=heading*rad+angle;
+ const bodyBack=sin(view-1.11)>0;
+ const turn=cos(view-.72),face=-sin(view-.72);
+ function panelAt(A,B,breadth,paint){
+  const [u,v]=screen(A),[m,n]=screen(B),w=breadth*unit;
+  // Limit foreshortening at end-on joints to represent the round cross-section.
+  const length=Math.max(Math.hypot(m-u,n-v),w*.54);
+  layers.push({z:.5*(depth(A)+depth(B)),paint(){
+   g.save();g.translate((u+m)/2,(v+n)/2);g.rotate(Math.atan2(u-m,n-v));
+   g.scale(w/100,length/100);g.translate(0,-50);paint();g.restore();
+  }});
+ }
+ function at(A,width,paint,twist=0){
+  const [u,v]=screen(A);
+  g.save();g.translate(u,v);g.rotate(twist);g.scale(unit*width/100,unit*width/100);paint();g.restore();
+ }
+ const cuff=kit.lens[2];
+ for(const d of [-1,1]){
+  const heel=[d*.265,.12,.105],toe=[d*.311,-.159,.088];
+  const ankle=[d*.275,.04,.16];
+  const knee=[d*(.29+flex*.2)+.04,-.125-.47*flex+balance*.1,.455-flex*.53];
+  const joint=[hip[0]+d*.114,hip[1],hip[2]];
+  const tint=id==='ember'?[snow,'#a5bacd','#ffffff']:kit.shell;
+  // Retain a visible ink edge between the boots, deck and instrument plane.
+  panelAt(heel,toe,.177,()=>{
+   ink('M-48 0 Q0 -22 48 0 L47 86 C42 116 -41 115 -48 88Z',outline,7);
+   ink('M-39 62 Q0 43 40 62 L37 73 Q0 59 -39 72Z',snow);
+   ink('M-35 77 L35 77 L34 84 L-34 84Z',kit.shell[0]);
+  });
+  panelAt(knee,ankle,.213,()=>panel('shin',kit.pants,cuff));
+  panelAt(joint,knee,.247,()=>panel('cargo',kit.pants,kit.shell[0]));
+  const shoulder=[neck[0]+d*.19,neck[1]+d*.077,neck[2]-.026+d*.019];
+  const elbow=[neck[0]+d*.427,neck[1]+d*.16-.045,neck[2]-.144-.025*d];
+  const wrist=[neck[0]+d*(.54+.05*bend),neck[1]+d*.175-.245,neck[2]-.25+d*.085+.068*bend];
+  const hand=[wrist[0]+d*.065,wrist[1]-.054,wrist[2]-.105];
+  panelAt(shoulder,elbow,.215,()=>panel('arm',tint,id==='ember'?kit.shell[0]:snow));
+  panelAt(elbow,wrist,.18,()=>panel('elbow',tint,cuff));
+  panelAt(wrist,hand,.148,()=>{
+   ink('M-42 -9 L29 -7 L55 28 Q59 44 43 55 L40 84 Q13 118 -36 98 Q-53 53 -42 -9Z','#222940',8);
+   ink('M-34 29 L19 26 L32 53 L-36 59Z',kit.pants[2]);
+   ink('M-26 3 L29 6',null,8,kit.shell[0]);
+  });
+ }
+ // A rear scarf has a fixed root at the neck and follows the jacket's motion.
+ if(id==='flare'){
+  const [x0,y0]=screen(neck);
+  const [x1,y1]=screen([-.7,neck[1]+.17,neck[2]+.08+.085*bend]);
+  const s=Math.hypot(x1-x0,y1-y0)/100;
+  g.save();g.translate(x0,y0);g.rotate(Math.atan2(y1-y0,x1-x0));g.scale(s,unit*.008);
+  ink('M3 4 Q34 -14 59 -4 T101 -7 L85 8 L99 14 Q80 19 54 9 T0 20Z',kit.lens[0],3);
+  ink('M0 13 Q40 -6 58 3 T95 1 Q72 14 60 8 T0 19Z',kit.lens[2]);g.restore();
+ }
+ panelAt(neck,hip,id==='tide'?.5:.456,()=>coat(id,kit,bodyBack));
+ layers.sort((a,b)=>b.z-a.z).forEach(layer=>layer.paint());
+ const [hx,hy]=screen(head),[cx,cy]=screen(hip);
+ at(head,.342,()=>helmet(id,kit,turn,face,up),clamp(Math.atan2(hx-cx,cy-hy)*.39,-.4,.4));
+ g.restore();
+}
+function markerSize(){
+ const pixels=mode==='follow'?Math.min(W*.185,H*.265):Math.min(W<600?42:66,H*.22);
+ return clamp(pixels/scale,1,300);
 }
