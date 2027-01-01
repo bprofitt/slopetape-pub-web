@@ -20,7 +20,7 @@
   <script defer src="gallery.js?v=heading1"></script>
   <script defer src="lessons.js?v=crew1"></script>
   <script defer src="app.js?v=crew1"></script>
-  <script defer src="mountain/switch.js?v=ink2"></script>
+  <script defer src="mountain/switch.js?v=sweep1"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -110,13 +110,13 @@
             </div>
             <p id="provenance" aria-live="polite">Spitzingsee · Real terrain · Simulated ride</p>
           </div>
-          <iframe id="player" src="mountain/run.html" title="3D Mountain Replay on the Sutten descent" allowfullscreen></iframe>
+          <iframe id="player" src="mountain/run.html?v=sweep1" title="3D Mountain Replay on the Sutten descent" allowfullscreen></iframe>
         </div>
-        <div class="deck-guide"><p id="guide">Press Play, then choose <b>Follow</b> to ride with the snowboarder. Drag to rotate or pinch to zoom.</p>
+        <div class="deck-guide"><p id="guide">Press Play to follow the rider. The plane tips with the board. The trail marks the path and the ribbon shows how the tilt changed. Teal shows heel, pink shows toe and white shows the transition. Drag to rotate or pinch to zoom.</p>
           <a href="#demo">Compare these turns</a></div>
         <details class="credits"><summary>About the replay · DGM1 © Bayerische Vermessungsverwaltung · Map © OpenStreetMap contributors</summary>
-          <p>The pink demo line follows the mapped Sutten-Talabfahrt with simulated turns. The elevation profile comes from the ground model. Blue lines show pistes and dark lines show lifts. The rider and snow are illustrative.</p>
-          <p>Did the board turn faster than the path? The white pointer follows GPS travel. The amber pointer adds up front boot rotation from the same starting direction. Positive values mean left. The gap shows how their directions changed relative to each other. The boot can flex and the GPS fixes are two seconds apart. Neither pointer measures grip.</p>
+          <p>Full descent follows the mapped Sutten-Talabfahrt in grey. The turns, lean angles and edge changes are simulated for a regular rider travelling forwards. The elevation profile comes from the ground model. Blue lines show pistes and dark lines show lifts. Use Plane, Trail and Ribbon to hide or show each layer. Switch to Overhead to see the path you’ve travelled so far.</p>
+          <p>In Compare 53 + 55, did the board turn faster than the path? The white pointer follows GPS travel. The amber pointer adds up front boot rotation from the same starting direction. Positive values mean left. The gap shows how their directions changed relative to each other. The boot can flex and the GPS fixes are two seconds apart. Neither pointer measures grip.</p>
           <p>Compare 53 + 55 uses an anonymised snowboard recording. The two left turns share a start, heading and scale. The diamonds mark estimated positions at peak front-boot rotation. The solid graph shows front-boot rotation speed. The dashed copy follows 320 ms later on turn 53 and 40 ms later on turn 55. Turn 54 has no rear trace. The plane uses walking motion as a reference for front-boot lean. The ribbon sweeps out the plane already travelled. Assuming regular stance and riding forwards, a left bend suggests heel (teal) and a right bend suggests toe (pink). White means the boot is near upright or its lean and the estimated bend disagree. Between GPS fixes, the front watch’s accelerometer and gyroscope help estimate the direction of travel. The board faces along that path for illustration, even when it may have skidded. The white gauge follows the front foot and the amber gauge follows the simulated rear foot. The watch cannot confirm which edge touched the snow or how far the board tipped against the slope.</p>
           <p>Terrain © <a href="https://geodaten.bayern.de/opengeodata/OpenDataDetail.html?pn=dgm1">Bayerische Vermessungsverwaltung, DGM1</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Cropped, averaged to 10 m and shaded. Pistes and lifts © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a href="mountain/trails.json">Adapted map data</a>.</p>
         </details>

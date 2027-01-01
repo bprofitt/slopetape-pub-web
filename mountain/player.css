@@ -86,3 +86,33 @@ footer{text-align:center;padding:6px}footer a{color:white;padding:5px}
  #speed,#character{padding-inline:3px}
  .transport output{min-width:38px;text-align:center}
 }
+
+/* Keep the layers separate from the camera buttons and away from the deck. */
+.descent .overlays{position:absolute;top:16px;right:16px;display:flex;align-items:center;gap:2px;background:#10182df5;border-radius:8px;padding:4px}
+.descent .layers{position:static;min-height:44px;background:transparent}
+.descent #tele{display:grid;gap:2px;font-variant-numeric:tabular-nums}
+.descent #altitude{font-size:12px;color:#c6d5e8}
+@media(max-width:850px){
+ .descent .cams,.descent .overlays{top:7px;padding:3px}
+ .descent .cams{left:7px}
+ .descent .overlays{right:7px}
+ .descent .cams button,.descent .overlays>*{font-size:12px;min-height:36px;padding:0 7px}
+}
+@media(max-width:600px){
+ .descent .overlays{top:52px;left:7px;right:auto}
+ .descent #tele{padding:5px 8px;font-size:12px}
+ .descent #altitude{font-size:11px}
+}
+@media(max-width:325px){
+ .descent .overlays>*,.descent .cams button{font-size:11px;padding-inline:5px}
+ .descent .layers{gap:2px}
+ .descent #tele{padding:4px;font-size:11px}
+}
+/* Give the four-minute scrubber the whole width on compact phones. */
+@media(max-width:420px) and (min-height:405px){
+ .descent .transport{display:grid;grid-template-columns:1fr 1fr 1fr 1.25fr;gap:3px 6px;padding:3px 7px 7px}
+ .descent .rail{grid-row:1;grid-column:1/-1;height:36px}
+ .descent .rail input::-webkit-slider-thumb{height:34px}
+ .descent .rail input::-moz-range-thumb{height:32px}
+ .descent #character{width:100%}
+}

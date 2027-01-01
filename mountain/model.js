@@ -135,6 +135,26 @@ function deckFrame(position,t,r,grade,s,dx=0,dy=0){
  }
  return {P,surface};
 }
+// Both players project the same instrument plane as the illustrated deck.
+function paintPlane(P,{color,front,rear}){
+  const pt=(i,j,h=.015)=>proj(P([i,j,h]));
+  const corners=[pt(-1.14,-.52),pt(1.14,-.52),pt(1.14,.52),pt(-1.14,.52)];
+  poly(corners,color+'77');
+  poly([...corners,corners[0]],'#122742',3.6);
+  poly([...corners,corners[0]],color,2);
+  for(const x of [-.275,.275])poly([pt(x,-.52),pt(x,.52)],'#12274288',1);
+  // The simulated full descent has no watch samples or binding gauges.
+  if(front===undefined)return;
+  // One gauge per binding. Empty means the delayed trace hasn't begun.
+  for(const [side,value,ink] of [[1,front,'#f6fbff'],[-1,rear,'#ffbc52']]){
+   const at=f=>pt(side*(.275+.75*f),.39,.03);
+   poly([at(0),at(1)],'#10182d',6);
+   if(value!==null){
+    const end=at(clamp(value/60,0,1));
+    poly([at(0),end],ink,3);dot(end,4,'#10182d');dot(end,2.6,ink);
+   }
+  }
+}
 function rider(v){
  const f=local(v),position=v.pos(f),[x,y,z]=position;
  const {roll,heading,instruments,grade}=pose(v);
@@ -146,24 +166,7 @@ function rider(v){
  let shadow=Array.from({length:18},(_,i)=>proj(surface(.32+.84*cos(i*pi/9),.14+.24*sin(i*pi/9),.002)));
  poly(shadow,'#44699645');
  // Use the deck's own transform, including the snow grade and the camera.
- if(instruments){
-  const pt=(i,j,h=.015)=>proj(P([i,j,h]));
-  const {color,front,rear}=instruments;
-  const corners=[pt(-1.14,-.52),pt(1.14,-.52),pt(1.14,.52),pt(-1.14,.52)];
-  poly(corners,color+'77');
-  poly([...corners,corners[0]],'#122742',3.6);
-  poly([...corners,corners[0]],color,2);
-  for(const x of [-.275,.275])poly([pt(x,-.52),pt(x,.52)],'#12274288',1);
-  // One gauge per binding. Empty means the delayed trace hasn't begun.
-  for(const [side,value,ink] of [[1,front,'#f6fbff'],[-1,rear,'#ffbc52']]){
-   const at=f=>pt(side*(.275+.75*f),.39,.03);
-   poly([at(0),at(1)],'#10182d',6);
-   if(value!==null){
-    const end=at(clamp(value/60,0,1));
-    poly([at(0),end],ink,3);dot(end,4,'#10182d');dot(end,2.6,ink);
-   }
-  }
- }
+ if(instruments)paintPlane(P,instruments);
  // The deck and illustrated rails share one exact 3D frame. The body is a
  // stylised pose only. Project its joints, then ink the foreshortened panels
  // in their own local frames. This avoids mesh seams at close zoom.
@@ -257,6 +260,7 @@ function rider(v){
  g.restore();
 }
 function markerSize(){
- const pixels=mode==='follow'?Math.min(W*.185,H*.265):Math.min(W<600?42:66,H*.22);
- return clamp(pixels/scale,1,300);
+ // The Follow view shares a bounded display scale with the swept ribbon.
+ if(mode==='follow')return clamp(Math.min(W*.185,H*.245)/scale,1,14);
+ return clamp(Math.min(W<600?42:66,H*.22)/scale,1,300);
 }

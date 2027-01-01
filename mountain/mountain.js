@@ -1,10 +1,11 @@
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),g=canvas.getContext('2d'),base=document.createElement('canvas'),bg=base.getContext('2d');
 const {sin,cos,PI:pi}=Math,clamp=(v,l,h)=>Math.max(l,Math.min(v,h)),mix=(a,b,t)=>a+(b-a)*t;
-let W,H,scale,angle,pitch,zoom,center,mode,dem,features,ride,time=104,initial=true,playing=false,stamp,raf,point,dirty=true;
+let W,H,cy,scale,angle,orbitOffset,pitch,zoom,center,mode,dem,features,ride,time=106.5,initial=true,playing=false,stamp,raf,point,dirty=true;
+const duration=240,samplesPerSecond=4;
 const clock=s=>Math.floor(s/60).toString().padStart(2,'0')+':'+Math.floor(s%60).toString().padStart(2,'0');
 function proj([x,y,z]){
  x-=center[0];y-=center[1];z-=center[2];
- return [W/2+scale*(x*cos(angle)-y*sin(angle)),H*.52-scale*((x*sin(angle)+y*cos(angle))*sin(pitch)+z*cos(pitch))]
+ return [W/2+scale*(x*cos(angle)-y*sin(angle)),cy-scale*((x*sin(angle)+y*cos(angle))*sin(pitch)+z*cos(pitch))]
 }
 function elevation(x,y){
  let a=clamp(x/10-.5,0,398.9999),b=clamp(-y/10-.5,0,298.9999),k=Math.floor(a)+400*Math.floor(b);
@@ -21,17 +22,91 @@ function demo(){
  const path=features.filter(([name])=>name==='Sutten-Talabfahrt').sort((a,b)=>b[2].length-a[2].length)[0][2];
  let length=[0],fix=[];
  for(let i=1;i<path.length;i++)length.push(length[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
- for(let t=0;t<=240;t++){
-  let d=t/240*length.at(-1),i=Math.max(1,length.findIndex(v=>v>=d)),[x,y]=path[i-1],[u,v]=path[i],a=Math.atan2(v-y,u-x);
+ for(let t=0;t<=duration;t++){
+  let d=t/duration*length.at(-1),i=Math.max(1,length.findIndex(v=>v>=d)),[x,y]=path[i-1],[u,v]=path[i],a=Math.atan2(v-y,u-x);
   let f=(d-length[i-1])/(length[i]-length[i-1]),offset=7*sin(t*pi/4)*Math.sin(f*pi)**.5;
   let X=mix(x,u,f)-sin(a)*offset,Y=mix(y,v,f)+cos(a)*offset;
   fix.push([t,X,Y,elevation(X,-Y)]);
  }
  return {fix}
 }
-function pose(){
- let a=gps(Math.max(0,time-1)),b=gps(Math.min(240,time+1));
- return {roll:22*sin(time*pi/4),rate:40*cos(time*pi/4),heading:Math.atan2(b[1]-a[1],b[0]-a[0])*180/pi}
+// Everything below is driven by the simulated route, including edge choice.
+// For forward regular riding a left bend lowers the heel (+j). deckFrame's
+// positive roll lifts +j, so the deck roll has the opposite sign to lean.
+function bearing(t,halfSpan){
+ const a=gps(t-halfSpan),b=gps(t+halfSpan);
+ return Math.atan2(b[1]-a[1],b[0]-a[0]);
+}
+function descentSample(t,position=gps(t)){
+ const [x,y]=position;
+ const change=bearing(t+.8,.9)-bearing(t-.8,.9);
+ const bend=Math.atan2(sin(change),cos(change));
+ const lean=30*Math.tanh(1.7*bend);
+ const edge=lean>7?'Heel':lean< -7?'Toe':'Transition';
+ const color=edge==='Heel'?'#13ebc9':edge==='Toe'?'#ff3898':'#f6fbff';
+ return {position,heading:bearing(t,.9)*180/pi,roll:-lean,edge,color,rate:Math.abs(bend)*180/(1.6*pi),
+         dx:(elevation(x+4,y)-elevation(x-4,y))/8,dy:(elevation(x,y+4)-elevation(x,y-4))/8};
+}
+const enabled=id=>$(id).getAttribute('aria-pressed')==='true';
+function pose(v){
+ return {...v,instruments:enabled('plane')?v:null};
+}
+function descentFrame(v,size){
+ return deckFrame(v.position,v.heading*pi/180,v.roll*pi/180,0,size,v.dx,v.dy);
+}
+// Match the centre section of the plane, using the same surface gradient
+// and heading as the board. The ground trail stays on the terrain.
+function section(v,size){
+ const {P}=descentFrame(v,size);
+ return {left:P([0,.52,.015]),right:P([0,-.52,.015]),origin:v.position,color:v.color,edge:v.edge};
+}
+// Quarter-second knots are fixed to the descent clock. Rebuild only up to the
+// exact playhead, so seeking backwards never leaves a future stripe behind.
+function sweep(t,current,size,emit){
+ if(t<=0)return;
+ let prev=section(ride.samples[0],size);
+ const last=Math.ceil(samplesPerSecond*t);
+ for(let i=1;i<=last;i++){
+  const next=section(i===last?current:ride.samples[i],size);
+  emit(prev,next,i);
+  prev=next;
+ }
+}
+function wake(current){
+ const trail=enabled('trail'),ribbon=enabled('ribbon');
+ if(!trail&&!ribbon)return;
+ // In overview the rider is an enlarged map marker. Keep the swept band
+ // bounded so adjacent turns remain distinguishable on the actual route.
+ const size=Math.min(14,markerSize()),margin=scale*size+8;
+ g.save();g.lineJoin=g.lineCap='round';
+ const strips=[];
+ sweep(time,current,size,(a,b,i)=>{
+  const x=proj(a.origin),y=proj(b.origin);
+  if(Math.max(x[0],y[0])< -margin||Math.min(x[0],y[0])>W+margin||
+     Math.max(x[1],y[1])< -margin||Math.min(x[1],y[1])>H+margin)return;
+  const l=proj(a.left),r=proj(a.right),u=proj(b.left),v=proj(b.right);
+  if(ribbon){
+   poly([l,r,v,u],b.color+'9e');
+   poly([l,r,v,u,l],b.color+'88',.75);
+   if(i%samplesPerSecond===0&&scale*size>12)poly([u,v],'#12274266',1);
+  }
+  strips.push({l,r,u,v,x,y,color:b.color,edge:b.edge});
+ });
+ if(ribbon){
+  for(const {l,r,u,v} of strips){
+   poly([l,u],'#112849',3.6);poly([r,v],'#112849',3.6);
+  }
+  for(const {l,r,u,v,color,edge} of strips){
+   poly([l,u],color,edge==='Heel'?2.8:1.2);
+   poly([r,v],color,edge==='Toe'?2.8:1.2);
+  }
+ }
+ if(trail){
+  const width=ribbon?2:4;
+  for(const {x,y} of strips)poly([x,y],'#102643',width+2.5);
+  for(const {x,y,color} of strips)poly([x,y],color,width);
+ }
+ g.restore();
 }
 function poly(pts,c,line=0,ctx=g){
  ctx.beginPath();for(let [x,y] of pts)ctx.lineTo(x,y);
@@ -39,17 +114,24 @@ function poly(pts,c,line=0,ctx=g){
 }
 function dot(ctx,[x,y],r,c){ctx.beginPath();ctx.arc(x,y,r,0,pi*2);ctx.fillStyle=c;ctx.fill()}
 function reset(m){
- mode=m;angle=m==='above'?pi:m==='all'?pi-.1:pi-.45;pitch=m==='above'?pi/2:m==='all'?.56:m==='follow'?.52:.69;zoom=1;
+ mode=m;orbitOffset=-.83;angle=m==='above'?pi:m==='all'?pi-.1:pi-.45;
+ pitch=m==='above'?pi/2:m==='all'?.56:m==='follow'?.87:.69;zoom=1;
  for(let id of ['whole','all','above','follow'])$(id).setAttribute('aria-pressed',id===m);
  dirty=true;draw()
 }
 function mount(){
  center=mode==='follow'?point:mode==='all'?[2000,-1500,1220]:[1610,-1780,1240];
- scale=zoom*(mode==='follow'?Math.min(W/260,H/155):mode==='all'?Math.min(W/4450,H/3200):Math.min(W/2290,H/1420));
- if(mode!=='follow'){
+ cy=H*.52;
+ if(mode==='follow'){
+  // Follow the broad direction of travel without swinging at each edge change.
+  angle=pi/2-bearing(time,3)+orbitOffset;
+  cy=H*(W<=600?.60:.54);
+  scale=zoom*Math.min(W/80,H/54);
+ }
+ else{
   let pts=mode==='all'?[[5,-5],[3995,-5],[5,-2995],[3995,-2995]].map(([x,y])=>[x,y,elevation(x,y)]):ride.fix.map(([,x,y,z])=>[x,-y,z]);
   scale=1;let p=pts.map(proj);
-  scale=zoom*(mode==='all'?1.21:1)*Math.min(.405*W/Math.max(...p.map(v=>Math.abs(v[0]-W/2))),.335*H/Math.max(...p.map(v=>Math.abs(v[1]-H*.52))));
+  scale=zoom*(mode==='all'?1.21:1)*Math.min(.405*W/Math.max(...p.map(v=>Math.abs(v[0]-W/2))),.335*H/Math.max(...p.map(v=>Math.abs(v[1]-cy))));
  }
 }
 // Smooth illumination at the original 10 m ground vertices. Interpolate
@@ -108,7 +190,7 @@ function terrain(){
    let X=i*step+step/2;
    let z=dem[j*400+i]/10;
    let px=W/2+u*(X-center[0])-v*(Y-center[1]);
-   let py=H*.52-(v*(X-center[0])+u*(Y-center[1]))*sn-cs*(z-center[2]);
+   let py=cy-(v*(X-center[0])+u*(Y-center[1]))*sn-cs*(z-center[2]);
    row[i]=[px*d,py*d,lighting[j*400+i]];
    if(px< -step*scale*3||px>W+step*scale*3||py< -step*scale*4||py>H+step*scale*4)continue;
    if(!prev||!row[i-dx])continue;
@@ -123,10 +205,11 @@ function terrain(){
 function tours(){
  bg.lineJoin=bg.lineCap='round';
  let labels=[],used=[],seen=new Set();
+ const labelTop=W<=600?109:W<=850?64:84,labelBottom=H-76;
  function text(x,y,str,fill='#1a3457',color='white',force=false){
   bg.font='bold '+(W<600?11:13)+'px Space, sans-serif';let w=bg.measureText(str).width+14;
-  if(!force&&(x<w/2+3||x>W-w/2-3||y<75||y>H-46||used.some(([a,b,c])=>Math.abs(x-a)<(w+c)/2+8&&Math.abs(y-b)<29)))return;
-  x=clamp(x,w/2+3,W-w/2-3);y=clamp(y,75,H-42);
+  if(!force&&(x<w/2+3||x>W-w/2-3||y<labelTop||y>labelBottom||used.some(([a,b,c])=>Math.abs(x-a)<(w+c)/2+8&&Math.abs(y-b)<29)))return;
+  x=clamp(x,w/2+3,W-w/2-3);y=clamp(y,labelTop,labelBottom);
   used.push([x,y,w]);bg.fillStyle=fill;bg.beginPath();bg.roundRect(x-w/2,y-11,w,22,5);bg.fill();bg.fillStyle=color;bg.textAlign='center';bg.fillText(str,x,y+4)
  }
  for(let [name,kind,line] of features){
@@ -145,15 +228,18 @@ function tours(){
   else{poly(pts,'#ffffffaa',6,bg);poly(pts,'#3476bb',2.4,bg)}
   if(name&&!seen.has(name)){labels.push([name,lift,pts[Math.floor(pts.length*.47)]]);seen.add(name)}
  }
- let pts=ride.fix.map(([t])=>proj(gps(t)));
- poly(pts,'#fff',9,bg);poly(pts,'#99134e',6,bg);poly(pts,'#ff3796',4,bg);
- for(let [t,desc] of [[0,'Start'],[240,'Finish']]){
+ const pts=ride.samples.map(v=>proj(v.position));
+ poly(pts,'#ffffffea',6,bg);poly(pts,'#536886aa',3,bg);
+ for(let [t,desc] of [[0,'Start'],[duration,'Finish']]){
   let [x,y]=proj(gps(t));dot(bg,[x,y],7,'#0c1932');dot(bg,[x,y],4,'#16f3cb');
-  if(mode!=='follow'&&x>=0&&x<=W&&y>=0&&y<=H)text(x,y+(t?24:-25),desc,'#10182d','#39ffe3',true)
+  if(mode!=='follow'&&x>=0&&x<=W&&y>=0&&y<=H){
+   const below=y-25<labelTop||(t&&y+24<=labelBottom);
+   text(x,y+(below?24:-25),desc,'#10182d','#39ffe3',true);
+  }
  }
  if($('layers').checked)for(let [name,lift,[x,y]]of labels.sort((a,b)=>+b[0].startsWith('Sutten')- +a[0].startsWith('Sutten')))text(x,y-(lift?17:32),name,lift?'#172644de':'#205493de')
 }
-const ghost=true,local=()=>0;
+const local=()=>0;
 function draw(){
  if(!ride||!mode||!W||!H||!base.width||!base.height)return;
  point=gps(time);
@@ -161,15 +247,23 @@ function draw(){
   mount();terrain();tours();dirty=false
  }
  g.drawImage(base,0,0,W,H);
- if(mode!=='all'&&mode!=='above')rider({mountain:true,dx:(elevation(point[0]+4,point[1])-elevation(point[0]-4,point[1]))/8,dy:(elevation(point[0],point[1]+4)-elevation(point[0],point[1]-4))/8,pos:()=>point,color:'#04f8dc',rate:()=>Math.abs(pose().rate)})
- else {dot(g,proj(point),10,'#10182d');dot(g,proj(point),7,wardrobe[character.value].shell[0])}
+ const current=descentSample(time,point);
+ wake(current);
+ if(mode!=='all'&&mode!=='above'){
+  rider({...current,mountain:true,pos:()=>point,rate:()=>current.rate});
+ }else{
+  if(enabled('plane'))paintPlane(descentFrame(current,Math.min(26/scale,markerSize())).P,current);
+  dot(g,proj(point),10,'#10182d');dot(g,proj(point),7,wardrobe[character.value].shell[0]);
+ }
  $('time').textContent=clock(time);$('seek').value=time;$('seek').setAttribute('aria-valuetext',clock(time));
- $('tele').textContent='Sutten · '+Math.round(point[2])+' m';
+ $('altitude').textContent='Sutten · '+Math.round(point[2])+' m';
+ $('edge').textContent='Simulated · '+current.edge+' '+Math.round(Math.abs(current.roll))+'°';
+ $('edge').style.color=current.color;
 }
 function pause(){playing=false;cancelAnimationFrame(raf);$('play').textContent='▶';$('play').setAttribute('aria-label','Play')}
 function tick(now){
  if(!playing)return;time+=Math.min(.4,(now-stamp)/1000)*+$('speed').value;stamp=now;
- time=Math.min(240,time);draw();if(time>=240)pause();else raf=requestAnimationFrame(tick)
+ time=Math.min(duration,time);draw();if(time>=duration)pause();else raf=requestAnimationFrame(tick)
 }
 function size(){
  W=canvas.clientWidth;H=canvas.clientHeight;let d=Math.min(2,devicePixelRatio);
@@ -178,13 +272,20 @@ function size(){
  dirty=true;draw()
 }
 function rerender(){dirty=true;draw()}
+function orbit(yaw,tilt){
+ if(mode==='follow')orbitOffset+=yaw;else angle+=yaw;
+ pitch=clamp(pitch+tilt,.4,pi/2);
+ rerender();
+}
 function init(){
- let profile=ride.fix.map(([t,x,y,z])=>[t*1000/240,47-(z-980)*.088].join(',')).join(' ');
+ ride.samples=Array.from({length:duration*samplesPerSecond+1},(_,i)=>descentSample(i/samplesPerSecond));
+ let profile=ride.fix.map(([t,x,y,z])=>[t*1000/duration,47-(z-980)*.088].join(',')).join(' ');
  document.querySelector('svg').innerHTML='<polyline points="'+profile+'" fill="none" stroke="#27e2c6" stroke-width="2.5" vector-effect="non-scaling-stroke"/>';
- for(let m of ['whole','all','above','follow','reset'])$(m).onclick=()=>reset(m==='reset'?'whole':m);
+ for(let m of ['whole','all','above','follow','reset'])$(m).onclick=()=>reset(m==='reset'?'follow':m);
+ for(const id of ['plane','trail','ribbon'])$(id).onclick=()=>{$(id).setAttribute('aria-pressed',!enabled(id));draw()};
  $('layers').onchange=rerender;
  $('seek').oninput=e=>{pause();initial=false;time=+e.target.value;draw()};
- $('play').disabled=false;$('play').onclick=()=>{if(playing)return pause();if(initial||time>=240)time=0;initial=false;stamp=performance.now();playing=true;$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','Pause');raf=requestAnimationFrame(tick)};
+ $('play').disabled=false;$('play').onclick=()=>{if(playing)return pause();if(initial||time>=duration)time=0;initial=false;stamp=performance.now();playing=true;$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','Pause');raf=requestAnimationFrame(tick)};
  const magnify=k=>{zoom=clamp(zoom*k,.55,6);rerender()};
  $('plus').onclick=()=>magnify(1.3);$('minus').onclick=()=>magnify(1/1.3);
  canvas.onwheel=e=>{if(!e.ctrlKey)return;e.preventDefault();magnify(Math.exp(-e.deltaY*.001))};
@@ -192,11 +293,11 @@ function init(){
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,e)};
  canvas.onpointermove=e=>{let old=touches.get(e.pointerId);if(!old)return;
   if(touches.size===2){let d=length();touches.set(e.pointerId,e);magnify(length()/Math.max(d,1));return}
-  angle+=(e.x-old.x)*.007;pitch=clamp(pitch+(e.y-old.y)*.006,.4,pi/2);touches.set(e.pointerId,e);rerender()
+  orbit((e.x-old.x)*.007,(e.y-old.y)*.006);touches.set(e.pointerId,e)
  };
  canvas.onlostpointercapture=e=>touches.delete(e.pointerId);
- canvas.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();angle+=e.key==='ArrowRight'?.12:e.key==='ArrowLeft'?-.12:0;pitch=clamp(pitch+(e.key==='ArrowUp'?.12:e.key==='ArrowDown'?-.12:0),.4,pi/2);rerender()}};
- mode='whole';angle=pi-.45;pitch=.78;zoom=1;size();reset('whole');new ResizeObserver(size).observe(canvas)
+ canvas.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();orbit(e.key==='ArrowRight'?.12:e.key==='ArrowLeft'?-.12:0,e.key==='ArrowUp'?.12:e.key==='ArrowDown'?-.12:0)}};
+ size();reset('follow');new ResizeObserver(size).observe(canvas)
 }
 Promise.all([fetch('height.bin').then(r=>r.arrayBuffer()),fetch('trails.json').then(r=>r.json())]).then(([d,f])=>{
  if(d.byteLength!==240000)throw Error('Missing height grid');
