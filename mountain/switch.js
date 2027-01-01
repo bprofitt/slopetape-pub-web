@@ -9,7 +9,7 @@
   const skis = {
     title: '3D Mountain Replay · Simulated ski descent on Sutten',
     label: 'Simulated skis · One snowboard boot',
-    guide: 'One snowboard boot sets the rhythm. We mirror and repeat turns 53–55 to simulate both skis. Press Play to follow the trail. The plane and ribbon show simulated lean. Teal marks left turns, pink marks right and white marks the transition.'
+    guide: 'Press Play to follow two simulated skis based on turns 53–55 from one snowboard boot. Each ski has its own plane, trail and ribbon. Both left edges stay teal and both right edges stay pink. The fill shows the turn and turns white in transition.'
   };
   const compare = {
     title: 'Snowboard turns 53 and 55 with simulated rear foot',
@@ -38,7 +38,7 @@
     if (comparing === ghost) return;
     comparing = ghost;
     display();
-    player.src = ghost ? 'mountain/compare.html?v=ink2' : 'mountain/run.html?v=ski1';
+    player.src = ghost ? 'mountain/compare.html?v=ink2' : 'mountain/run.html?v=pair1';
   }
   tabs.forEach((b, i) => b.addEventListener('click', () => open(Boolean(i))));
   // Reuse the header's watch positions, artwork and gear examples. A change

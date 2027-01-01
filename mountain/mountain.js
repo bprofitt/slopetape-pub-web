@@ -111,30 +111,42 @@ function pose(v){
 function descentFrame(v,size){
  return deckFrame(v.position,v.heading*pi/180,v.roll*pi/180,0,size,v.dx,v.dy);
 }
-// Match the centre section of the plane, using the same surface gradient
-// and heading as the board. The ground trail stays on the terrain.
-function section(v,size){
+// Each track runs below its own boot. Match the precise cross-section of
+// the tilted plate at that boot, then drop the trail back onto the snow.
+function section(v,size,side=0){
  const {P}=descentFrame(v,size);
+ if(side){
+  const pt=skiPlate(P,side,v.roll*pi/180);
+  const [x,y]=pt(0,0);
+  return {side,left:pt(0,halfPlate),right:pt(0,-halfPlate),
+          origin:[x,y,elevation(x,y)],color:v.color,edge:v.edge};
+ }
  return {left:P([0,.52,.015]),right:P([0,-.52,.015]),origin:v.position,color:v.color,edge:v.edge};
 }
 // Quarter-second knots are fixed to the descent clock. Rebuild only up to the
 // exact playhead, so seeking backwards never leaves a future stripe behind.
-function sweep(t,current,size,emit){
+function sweep(t,current,size,emit,historySize=size){
  if(t<=0)return;
- let prev=section(ride.samples[0],size);
  const last=Math.ceil(samplesPerSecond*t);
- for(let i=1;i<=last;i++){
-  const next=section(i===last?current:ride.samples[i],size);
-  emit(prev,next,i);
-  prev=next;
+ const width=i=>mix(size,historySize,clamp((t-i/samplesPerSecond)/3,0,1));
+ for(const side of current.ski?skiSides:[0]){
+  let prev=section(ride.samples[0],width(0),side);
+  for(let i=1;i<=last;i++){
+   const next=section(i===last?current:ride.samples[i],width(i),side);
+   emit(prev,next,i);
+   prev=next;
+  }
  }
 }
 function wake(current){
  const trail=enabled('trail'),ribbon=enabled('ribbon');
  if(!trail&&!ribbon)return;
- // In overview the rider is an enlarged map marker. Keep the swept band
- // bounded so adjacent turns remain distinguishable on the actual route.
- const size=Math.min(14,markerSize()),margin=scale*size+8;
+ // The enlarged overview marker needs a short taper from the boots to
+ // narrower tracks so the inside edges don't overlap around tight bends.
+ const size=current.ski?markerSize(true):Math.min(14,markerSize());
+ const historySize=current.ski?Math.min(size,Math.max(14,12/scale)):size;
+ const w=current.ski?clamp(scale*historySize/65,.25,1):1;
+ const margin=scale*size+8;
  g.save();g.lineJoin=g.lineCap='round';
  const strips=[];
  sweep(time,current,size,(a,b,i)=>{
@@ -145,23 +157,23 @@ function wake(current){
   if(ribbon){
    poly([l,r,v,u],b.color+'9e');
    poly([l,r,v,u,l],b.color+'88',.75);
-   if(i%samplesPerSecond===0&&scale*size>12)poly([u,v],'#12274266',1);
+   if(i%samplesPerSecond===0&&scale*historySize>12)poly([u,v],'#12274266',1);
   }
   strips.push({l,r,u,v,x,y,color:b.color,edge:b.edge});
- });
+ },historySize);
  if(ribbon){
   for(const {l,r,u,v} of strips){
-   poly([l,u],'#112849',3.6);poly([r,v],'#112849',3.6);
+   poly([l,u],'#112849',3.6*w);poly([r,v],'#112849',3.6*w);
   }
   for(const {l,r,u,v,color,edge} of strips){
-   poly([l,u],color,edge==='Heel'||edge==='Left'?2.8:1.2);
-   poly([r,v],color,edge==='Toe'||edge==='Right'?2.8:1.2);
+   poly([l,u],current.ski?skiEdges.left:color,w*(edge==='Heel'||edge==='Left'?2.8:1.2));
+   poly([r,v],current.ski?skiEdges.right:color,w*(edge==='Toe'||edge==='Right'?2.8:1.2));
   }
  }
  if(trail){
   const width=ribbon?2:4;
-  for(const {x,y} of strips)poly([x,y],'#102643',width+2.5);
-  for(const {x,y,color} of strips)poly([x,y],color,width);
+  for(const {x,y} of strips)poly([x,y],'#102643',(width+2.5)*w);
+  for(const {x,y,color} of strips)poly([x,y],color,width*w);
  }
  g.restore();
 }
@@ -309,7 +321,7 @@ function draw(){
  if(mode!=='all'&&mode!=='above'){
   rider({...current,mountain:true,pos:()=>point,rate:()=>current.rate});
  }else{
-  if(enabled('plane'))paintPlane(descentFrame(current,Math.min(26/scale,markerSize())).P,current);
+  if(enabled('plane'))paintPlane(descentFrame(current,current.ski?markerSize(true):Math.min(26/scale,markerSize())).P,current);
   dot(g,proj(point),10,'#10182d');dot(g,proj(point),7,wardrobe[character.value].shell[0]);
  }
  $('time').textContent=clock(time);$('seek').value=time;$('seek').setAttribute('aria-valuetext',clock(time));

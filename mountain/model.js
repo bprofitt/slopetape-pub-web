@@ -136,19 +136,40 @@ function deckFrame(position,t,r,grade,s,dx=0,dy=0){
  return {P,surface};
 }
 function deckLift(r){return .15*Math.abs(sin(r))+.02}
-// Both players project the same instrument plane as the illustrated deck.
-const skiOffset=.185;
-function paintPlane(P,{color,front,rear,ski}){
+// Local +j is the skier's left on BOTH skis, even after an orbit. A left
+// turn loads the same pair of edges rather than the two inside edges.
+const skiEdges={left:'#13ebc9',right:'#ff3898'};
+const skiSides=[1,-1],skiOffset=.20,halfPlate=.13;
+function skiFoot(d,r){
+ // Tilt about each boot, not the midpoint of the stance. Undo the parent
+ // frame's roll on the boot spacing so neither ski lifts off the slope.
+ return [-d*.19*.60*sin(r),d*skiOffset*cos(r),-d*skiOffset*sin(r)];
+}
+function skiPlate(P,d,r){
+ const [lead,side,lift]=skiFoot(d,r);
+ return (i,j,h=.015)=>P([lead+i,side+j,lift+h]);
+}
+function paintSkiPlanes(P,{roll,color,edge}){
+ for(const d of skiSides){
+  const pt=skiPlate(P,d,roll*pi/180);
+  const a=proj(pt(-1.06,halfPlate)),b=proj(pt(1.13,halfPlate));
+  const c=proj(pt(1.13,-halfPlate)),e=proj(pt(-1.06,-halfPlate));
+  poly([a,b,c,e],color+'77');
+  poly([a,b,c,e,a],'#122742',3.6);
+  poly([a,b,c,e,a],color,1.3);
+  poly([a,b],skiEdges.left,edge==='Left'?2.9:1.75);
+  poly([e,c],skiEdges.right,edge==='Right'?2.9:1.75);
+ }
+}
+function paintPlane(P,v){
+  if(v.ski)return paintSkiPlanes(P,v);
+  const {color,front,rear}=v;
   const pt=(i,j,h=.015)=>proj(P([i,j,h]));
   const corners=[pt(-1.14,-.52),pt(1.14,-.52),pt(1.14,.52),pt(-1.14,.52)];
   poly(corners,color+'77');
   poly([...corners,corners[0]],'#122742',3.6);
   poly([...corners,corners[0]],color,2);
-  if(ski){
-   for(const y of [-skiOffset,skiOffset])poly([pt(-1.14,y),pt(1.14,y)],'#12274288',1);
-  }else{
-   for(const x of [-.275,.275])poly([pt(x,-.52),pt(x,.52)],'#12274288',1);
-  }
+  for(const x of [-.275,.275])poly([pt(x,-.52),pt(x,.52)],'#12274288',1);
   // The simulated full descent has no watch samples or binding gauges.
   if(front===undefined)return;
   // One gauge per binding. Empty means the delayed trace hasn't begun.
@@ -181,13 +202,12 @@ function snowboard(screen,unit,color){
 // Both skis use the same rolled frame as the ribbon. The stagger is a
 // stylised lead of the inside foot, never a second measured boot trace.
 function alpineSki(screen,unit,foot,kit,color){
- const [lead,side]=foot;
- const p=(i,j,h=0)=>screen([lead+i,side+j,.056+h+Math.max(0,i-.71)**2*1.6+Math.max(0,-i-.68)**2]);
+ const [lead,side,lift]=foot;
+ const p=(i,j,h=0)=>screen([lead+i,side+j,lift+.056+h+Math.max(0,i-.71)**2*1.6+Math.max(0,-i-.68)**2]);
  const edge=[[-.84,0],[-.83,-.056],[-.76,-.075],[-.43,-.063],[0,-.055],
   [.44,-.066],[.76,-.084],[.84,-.081],[.92,-.06],[.957,-.03],[.968,0]];
  const rail=[...edge,...edge.slice(0,-1).reverse().map(([i,j])=>[i,-j])].map(([i,j])=>p(i,j));
  poly(rail,outline,Math.max(1.8,unit*.043));poly(rail,kit.pants[1]);
- poly(rail,snow,Math.max(.65,unit*.009));
  // Bright shovels, contrasting chevrons, a pair of steel binding plates.
  for(const d of [-1,1]){
   poly([p(d*.23,-.05),p(d*.68,-.065),p(d*.74,.067),p(d*.3,.05)],kit.shell[0]);
@@ -198,6 +218,10 @@ function alpineSki(screen,unit,foot,kit,color){
   poly([p(d*.16,0,.053),p(d*.21,0,.053)],kit.lens[2],unit*.075);
  }
  poly([p(.77,-.063),p(.9,-.04),p(.938,0),p(.9,.04),p(.77,.063),p(.824,0)],kit.lens[0]);
+ // Follow the sidecut up to the shovel, with identical edge colours on both skis.
+ const steel=Math.max(.85,unit*.014);
+ poly(rail.slice(0,edge.length),skiEdges.right,steel);
+ poly(rail.slice(edge.length-1),skiEdges.left,steel);
 }
 // Find the pole tip on the snow, independent of edge angle. Work in the
 // unrolled terrain frame, then rotate back into the skier's coordinates.
@@ -222,21 +246,22 @@ function skiPole(screen,unit,hand,tip,kit){
 }
 // Shoulders face down the piste. Bring the inside ski and hand forward
 // together, bend at both knees and counterbalance through the upper body.
-function alpineRig(flex,balance){
+function alpineRig(flex,r){
+ const balance=.60*sin(r);
  const hip=[-.086-.3*flex,.16*balance,.77-flex];
  const neck=[.167+.62*flex,.83*balance,1.204-flex*1.62];
  const head=[neck[0]+.106,neck[1]+balance*.19,neck[2]+.179];
  function limbs(d){
-  const lead=-d*.19*balance,side=d*skiOffset;
-  const heel=[lead-.13,side,.135],toe=[lead+.164,side,.119];
-  const ankle=[lead,side,.19];
-  const knee=[lead+.158+flex*.45,side-.10*balance,.479-flex*.53];
+  const foot=skiFoot(d,r),[lead,side,lift]=foot;
+  const heel=[lead-.13,side,.135+lift],toe=[lead+.164,side,.119+lift];
+  const ankle=[lead,side,.19+lift];
+  const knee=[lead+.158+flex*.45,side-.10*balance,.479-flex*.53+lift*.5];
   const joint=[hip[0],hip[1]+d*.119,hip[2]];
   const shoulder=[neck[0],neck[1]+d*.19,neck[2]-.025];
   const elbow=[neck[0]-.047,neck[1]+d*.4,neck[2]-.26];
   const wrist=[neck[0]+.236-d*balance*.13,neck[1]+d*.49,neck[2]-.32];
   const hand=[wrist[0]+.09,wrist[1]+d*.023,wrist[2]-.088];
-  return {heel,toe,ankle,knee,joint,shoulder,elbow,wrist,hand};
+  return {foot,heel,toe,ankle,knee,joint,shoulder,elbow,wrist,hand};
  }
  return {hip,neck,head,limbs};
 }
@@ -261,7 +286,7 @@ function rider(v){
  const f=local(v),position=v.pos(f),[x,y,z]=position;
  const {roll,heading,instruments,grade}=pose(v);
  const rad=pi/180;
- const size=v.mountain?markerSize():displaySize();
+ const size=v.mountain?markerSize(v.ski):displaySize();
  const {P,surface}=v.mountain
   ?deckFrame(position,heading*rad,roll*rad,0,size,v.dx,v.dy)
   :deckFrame(position,heading*rad,roll*rad,grade,size);
@@ -286,7 +311,7 @@ function rider(v){
  const flex=.065*bend+.09*Math.abs(sin(roll*rad));
  // Flexion and counterbalance keep the helmet above the hips through the roll.
  const balance=sin(roll*rad)*.60;
- const {hip,neck,head,limbs}=ski?alpineRig(flex,balance):snowboardRig(flex,balance,bend,v.mountain);
+ const {hip,neck,head,limbs}=ski?alpineRig(flex,roll*rad):snowboardRig(flex,balance,bend,v.mountain);
  const up=clamp(sin(pitch),0,1);
  const view=heading*rad+angle;
  const bodyBack=sin(view-(ski?0:1.11))>0;
@@ -306,9 +331,9 @@ function rider(v){
  }
  const cuff=kit.lens[2];
  for(const d of [-1,1]){
-  const {heel,toe,ankle,knee,joint,shoulder,elbow,wrist,hand}=limbs(d);
+  const {foot,heel,toe,ankle,knee,joint,shoulder,elbow,wrist,hand}=limbs(d);
   if(ski){
-   alpineSki(screen,unit,ankle,kit,v.color);
+   alpineSki(screen,unit,foot,kit,v.color);
    const tip=poleTip(hand,d,roll*rad);
    layers.push({z:.5*(depth(hand)+depth(tip)),paint:()=>skiPole(screen,unit,hand,tip,kit)});
   }
@@ -349,8 +374,9 @@ function rider(v){
  at(head,.342,()=>helmet(id,kit,turn,face,up),clamp(Math.atan2(hx-cx,cy-hy)*.39,-.4,.4));
  g.restore();
 }
-function markerSize(){
+function markerSize(ski=false){
  // The Follow view shares a bounded display scale with the swept ribbon.
  if(mode==='follow')return clamp(Math.min(W*.185,H*.245)/scale,1,14);
+ if(ski)return clamp((mode==='whole'?36:25)/scale,1,300);
  return clamp(Math.min(W<600?42:66,H*.22)/scale,1,300);
 }
