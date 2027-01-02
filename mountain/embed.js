@@ -42,8 +42,8 @@
       path.push(p);
       g.save();
       g.setLineDash([6,5]);
-      routeLine(path,'#731553',4,g);
-      routeLine(path,'#ff69b8',2,g);
+      if(enabled('trail'))routeLine(path,'#731553',4,g);
+      if(enabled('trail'))routeLine(path,'#ff69b8',2,g);
       g.restore();
       // The trail can still cross the view when an orbit puts its rider
       // behind the camera. Fade the ghost and its name before it fills the lens.
@@ -112,6 +112,13 @@
       profile=ride.fix.map(([,x,y,z])=>z);
     }
     $('speed').value=String(speed);
+    root.removeAttribute('data-hide-rider');
+    $('trail').setAttribute('aria-pressed','true');
+    if(!field){
+      for(const key of ['layers','lifts','snowMesh','routeLineLayer','showRider']) $(key).checked=true;
+      $('contours').checked=false;
+      dirty=true
+    }
     $('plane').setAttribute('aria-pressed','true');
     $('ribbon').setAttribute('aria-pressed','true');
     setCameraView(camera);
@@ -131,7 +138,11 @@
       speed(rate){$('speed').value=String(rate)},
       layer(id,value){
         if(id==='guides') root.toggleAttribute('data-guides',value);
-        else if(['ribbon','plane'].includes(id)) $(id).setAttribute('aria-pressed',String(value));
+        else if(id==='showRider') root.toggleAttribute('data-hide-rider',!value);
+        else if(!field&&['pistes','lifts','contours','snowMesh','routeLineLayer'].includes(id)){
+          $(id==='pistes'?'layers':id).checked=value;dirty=true
+        }
+        else if(['ribbon','plane','trail'].includes(id)) $(id).setAttribute('aria-pressed',String(value));
         draw();
       },
       opponent(value){rival=value;draw()}

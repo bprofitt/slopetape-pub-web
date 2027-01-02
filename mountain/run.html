@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Simulated descent on the Sutten piste, Spitzingsee · SlopeTape</title>
-<link rel="stylesheet" href="../brand.css"><link rel="stylesheet" href="player.css?v=meter1"><link rel="stylesheet" href="meter.css?v=1">
+<link rel="stylesheet" href="../brand.css"><link rel="stylesheet" href="player.css?v=parity3"><link rel="stylesheet" href="meter.css?v=1">
 <body class="descent">
 <div id="hud" hidden></div>
 <div id="stage">
@@ -9,7 +9,12 @@
 <button id="plane" aria-pressed="true">Plane</button>
 <button id="trail" aria-pressed="true">Trail</button>
 <button id="ribbon" aria-pressed="true">Ribbon</button>
-<label class="layers"><input type="checkbox" id="layers" checked>Pistes + lifts</label>
+<details class="reliefMenu"><summary>Layers</summary><div><label class="relief"><input type="checkbox" id="snowMesh" checked>Terrain</label>
+<label class="relief"><input type="checkbox" id="contours">Contours</label>
+<label class="relief"><input type="checkbox" id="layers" checked>Pistes</label>
+<label class="relief"><input type="checkbox" id="lifts" checked>Lifts</label>
+<label class="relief"><input type="checkbox" id="routeLineLayer" checked>Route</label>
+<label><input type="checkbox" id="showRider" checked>Rider</label></div></details>
 </div>
 <div id="tele"><span id="altitude">Loading terrain…</span><span id="edge"></span></div>
 <div class="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset camera behind rider" title="Reset camera behind rider">↺</button></div>
@@ -23,4 +28,4 @@
 <label class="kit"><span>Rider</span><select id="character" aria-label="Rider"><option value="tide">Tide</option><option value="flare">Flare</option><option value="volt">Volt</option><option value="ember">Ember</option></select></label></div>
 <footer><select id="equipment" aria-label="Simulated equipment" hidden><option value="snowboard">Snowboard</option><option value="alpine_ski">Skis</option></select>
 <span lang="de"><a target="_top" href="../rechtliches.html#impressum">Impressum</a> · <a target="_top" href="../rechtliches.html#datenschutz">Datenschutz</a></span></footer>
-<script src="model.js?v=downhill1"></script><script src="../turns.js"></script><script src="mountain.js?v=meter1"></script><script src="meter.js?v=2"></script><script src="embed.js?v=meter1"></script></body></html>
+<script src="model.js?v=parity3"></script><script src="../turns.js"></script><script src="mountain.js?v=parity3"></script><script src="meter.js?v=2"></script><script src="embed.js?v=parity3"></script></body></html>

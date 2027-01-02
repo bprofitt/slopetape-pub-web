@@ -419,6 +419,7 @@ function rider(v){
  poly(shadow,'#44699645');
  // Use the deck's own transform, including the snow grade and the camera.
  if(instruments)paintPlane(P,instruments);
+ if(document.documentElement?.hasAttribute('data-hide-rider'))return;
  // The deck and illustrated rails share one exact 3D frame. The body is a
  // stylised pose only. Project its joints, then ink the foreshortened panels
  // in their own local frames. This avoids mesh seams at close zoom.

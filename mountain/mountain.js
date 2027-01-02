@@ -240,6 +240,7 @@ const iceBands=Uint32Array.from({length:256},(_,i)=>{
 function terrain(){
  const d=base.width/W,w=base.width,h=base.height,im=bg.createImageData(w,h),pixels=new Uint32Array(im.data.buffer);
  for(let i=0;i<h;i++)pixels.fill(rgb(71+172*i/h,129+94*i/h,206+15*i/h),i*w,(i+1)*w);
+ if(!$('snowMesh').checked){bg.putImageData(im,0,0);return}
  lighting??=vertexLight();
  // Traverse the height field far to near and fill both faces of each cell.
  function face(a,b,c){
@@ -325,7 +326,34 @@ function routeLine(pts,color,width,ctx){
  }
  ctx.restore();
 }
+// Intersect the two triangles of each visible DEM cell at 50 m intervals.
+function drawContours(){
+ const radius=mode==='follow'?470:Math.hypot(W,H)/scale*1.5;
+ const left=Math.max(0,Math.floor((center[0]-radius)/10)),right=Math.min(399,(center[0]+radius)/10);
+ const top=Math.max(0,Math.floor((-center[1]-radius)/10)),bottom=Math.min(299,(-center[1]+radius)/10);
+ bg.beginPath();
+ function triangle(a,b,c){
+  const high=Math.max(a[2],b[2],c[2]);
+  for(let z=50*Math.ceil(Math.min(a[2],b[2],c[2])/50);z<high;z+=50){
+   const pts=[];
+   for(const [p,q] of [[a,b],[b,c],[c,a]]){
+    if((p[2]>z)===(q[2]>z))continue;
+    const f=(z-p[2])/(q[2]-p[2]);
+    pts.push(proj([mix(p[0],q[0],f),mix(p[1],q[1],f),z]));
+   }
+   if(pts.length!==2||pts.some(behind))continue;
+   bg.moveTo(pts[0][0],pts[0][1]);bg.lineTo(pts[1][0],pts[1][1]);
+  }
+ }
+ for(let j=top;j<bottom;j++)for(let i=left;i<right;i++){
+  const k=j*400+i,x=i*10+5,y=-j*10-5;
+  const a=[x,y,dem[k]/10],b=[x+10,y,dem[k+1]/10],c=[x+10,y-10,dem[k+401]/10],d=[x,y-10,dem[k+400]/10];
+  triangle(a,b,c);triangle(c,d,a);
+ }
+ bg.lineWidth=.8;bg.strokeStyle='#31476480';bg.stroke();
+}
 function tours(){
+ if(dem&&$('contours').checked)drawContours();
  bg.lineJoin=bg.lineCap='round';
  let labels=[],used=[],seen=new Set();
  const labelTop=W<=600?109:W<=850?64:84,labelBottom=H-76;
@@ -336,7 +364,7 @@ function tours(){
   used.push([x,y,w]);bg.fillStyle=fill;bg.beginPath();bg.roundRect(x-w/2,y-11,w,22,5);bg.fill();bg.fillStyle=color;bg.textAlign='center';bg.fillText(str,x,y+4)
  }
  for(let [name,kind,line] of features){
-  let lift=kind==='lift';if(!$('layers').checked)continue;
+  let lift=kind==='lift';if(!$(lift?'lifts':'layers').checked)continue;
   let pts=[];
   for(let i=1;i<line.length;i++){
    let [a,b]=line[i-1],[x,y]=line[i],n=Math.ceil(Math.hypot(x-a,y-b)/10);
@@ -359,7 +387,7 @@ function tours(){
   const label=pts[Math.floor(pts.length*.47)];
   if(name&&!behind(label)&&!seen.has(name)){labels.push([name,lift,label]);seen.add(name)}
  }
- const pts=ride.samples.map(v=>proj(v.position));
+ const pts=$('routeLineLayer').checked?ride.samples.map(v=>proj(v.position)):[];
  routeLine(pts,'#ffffffea',6,bg);routeLine(pts,'#536886aa',3,bg);
  for(let [t,desc] of [[0,'Start'],[duration,'Finish']]){
   const marker=proj(gps(t));
@@ -371,7 +399,7 @@ function tours(){
    text(x,y+(below?24:-25),desc,'#10182d','#39ffe3',true);
   }
  }
- if($('layers').checked)for(let [name,lift,[x,y]]of labels.sort((a,b)=>+b[0].startsWith('Sutten')- +a[0].startsWith('Sutten')))text(x,y-(lift?17:32),name,lift?'#172644de':'#205493de')
+ for(let [name,lift,[x,y]]of labels.sort((a,b)=>+b[0].startsWith('Sutten')- +a[0].startsWith('Sutten')))text(x,y-(lift?17:32),name,lift?'#172644de':'#205493de')
 }
 const local=()=>0;
 function draw(){
@@ -453,7 +481,11 @@ function init(){
  for(const id of ['plane','trail','ribbon'])$(id).onclick=()=>{$(id).setAttribute('aria-pressed',!enabled(id));draw()};
  $('camera').onchange=()=>reset($('camera').value);
  $('speed').onchange=()=>indicateSlow(time,ride.windows);
- $('layers').onchange=rerender;
+ for(const key of ['layers','lifts','snowMesh','contours','routeLineLayer']) $(key).onchange=rerender;
+ $('showRider').onchange=()=>{
+  document.documentElement.toggleAttribute('data-hide-rider',!$('showRider').checked);
+  rerender();
+ };
  $('seek').oninput=e=>{pause();initial=false;time=+e.target.value;draw()};
  $('play').disabled=false;$('play').onclick=()=>{if(playing)return pause();if(initial||time>=duration)time=0;initial=false;stamp=performance.now();playing=true;$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','Pause');raf=requestAnimationFrame(tick)};
  const magnify=k=>{zoom=clamp(zoom*k,.55,6);rerender()};

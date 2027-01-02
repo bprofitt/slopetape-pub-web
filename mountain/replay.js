@@ -480,7 +480,7 @@ function draw(){
  const single=singleView(mode);
  if(single){g.beginPath();g.rect(0,horizon()*1.12,W,H);g.clip()}
  const visible=single&&ghost?[focus]:views;
- visible.forEach(trail);
+ if($('trail').getAttribute('aria-pressed')==='true')visible.forEach(trail);
  if($('ribbon').getAttribute('aria-pressed')==='true')visible.forEach(ribbon);
  g.restore();if(!single)views.forEach(peak);
  const v=ghost?focus:active();
@@ -538,7 +538,7 @@ $('play').onclick=()=>{if(playing)return pause();if(initial||phase>=1)phase=0;in
 $('camera').onchange=()=>setCamera($('camera').value);
 $('speed').onchange=()=>indicateSlow(phase*seconds,windows);
 $('seek').oninput=e=>{pause();initial=false;phase=e.target.value/10000;draw()};
-for(const id of ['plane','ribbon'])$(id).onclick=()=>{$(id).setAttribute('aria-pressed',$(id).getAttribute('aria-pressed')!=='true');draw()};
+for(const id of ['plane','trail','ribbon'])$(id).onclick=()=>{$(id).setAttribute('aria-pressed',$(id).getAttribute('aria-pressed')!=='true');draw()};
 $('ghost').onclick=()=>{if(!ghost)setup(true);setCamera('orbit')};$('run').onclick=()=>setup(false);
 for(let id of ['rider','orbit','top','chase','reset'])$(id).onclick=()=>setCamera(id==='reset'?'chase':id);
 function magnify(k){zoom=clamp(zoom*k,.55,4);draw()}

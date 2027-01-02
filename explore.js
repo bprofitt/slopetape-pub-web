@@ -202,7 +202,7 @@ function makeFrame(kind) {
   });
   const result={el,ready};
   frames.set(kind,result);
-  el.src='mountain/'+kind+'.html?v=meter1';
+  el.src='mountain/'+kind+'.html?v=parity3';
   $('scene').prepend(el);
   return result;
 }
@@ -299,7 +299,9 @@ function setupPlayer(opts) {
   $('rate').innerHTML=speeds.map(v=>selectOptions({[v]:v+'×'},rate)).join('')+selectOptions({auto:'Auto'},rate);
   $('guides').checked=false;
   $('headingOption').hidden=!f;
-  $('ribbon').checked=$('plane').checked=true;
+  for(const item of $('layerMenu').querySelectorAll('.relief')) item.hidden=f;
+  $('contours').checked=false;
+  for(const key of ['ribbon','plane','trail','showRider','pistes','lifts','snowMesh','routeLineLayer']) $(key).checked=true;
   $('total').textContent=compare?'100%':f?seconds.toFixed(2)+'s':'4:00';
   api.load({compare,sport:clip==='skis'?'alpine_ski':'snowboard',camera,position,speed:rate,
     opponent:vs?rival():null});
@@ -599,7 +601,7 @@ $('app').addEventListener('change',e=>{
   if(id==='camera')cameraChanged(value);
   if(id==='rate')api?.speed(value);
   if(id==='clip')selectRide(value);
-  if(['ribbon','plane','guides'].includes(id))api?.layer(id,checked);
+  if(['ribbon','plane','guides','trail','showRider','pistes','lifts','snowMesh','routeLineLayer','contours'].includes(id))api?.layer(id,checked);
   if(id==='outfit'){state.outfit=value;api?.outfit(value)}
   if(id==='focus')state.focus=value;
   if(id==='showLine')state.line=checked;

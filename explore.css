@@ -84,7 +84,7 @@ nav a,.actions a{font-weight:bold;text-decoration:none;padding:11px 0}
 .view-options{right:14px;top:14px;z-index:2}
 .glass button{background:none;width:40px;padding:0}
 .glass button:hover,.glass select:hover,#options[aria-expanded=true]{background:#7bd8ff26}
-#layerMenu{position:absolute;top:46px;right:0;border-radius:9px;background:var(--nav);padding:8px 14px;min-width:215px;box-shadow:0 8px 20px #0003}
+#layerMenu{overflow:auto;max-height:min(53svh,310px);position:absolute;top:46px;right:0;border-radius:9px;background:var(--nav);padding:8px 14px;min-width:215px;box-shadow:0 8px 20px #0003}
 #layerMenu label{display:flex;gap:8px;align-items:center;min-height:43px;cursor:pointer}
 #layerMenu input{width:18px;height:18px;margin:0}
 #layerMenu select{flex:auto}
