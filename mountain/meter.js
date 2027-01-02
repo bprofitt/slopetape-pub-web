@@ -72,12 +72,12 @@ window.ReplayMeter = (() => {
       write(distance,Number.isFinite(s.metres)?String(Math.round(s.metres)):'—');
       write(label,edges[s.edge]||'Edge');
       write(angle,degrees===null?'—':(recorded?'≈':'')+degrees+'°');
-      if(edge.dataset.side!==s.edge) {
-        edge.dataset.side=s.edge;
-        edge.title=recorded?'Estimated front-boot tilt relative to walking. The edge is inferred.':
-          s.ski?'Simulated roll shared by both skis. Left and right refer to each ski’s edges.':
-                'Simulated board tilt';
-      }
+      if(edge.dataset.side!==s.edge)edge.dataset.side=s.edge;
+      // Changing clips can preserve the edge while changing its evidence.
+      const description=recorded?'Estimated front-boot tilt relative to walking. The edge is inferred.':
+        s.ski?'Simulated roll shared by both skis. Left and right refer to each ski’s edges.':
+              'Simulated board tilt';
+      if(edge.title!==description)edge.title=description;
       const left=s.edge==='Heel'||s.edge==='Left',right=s.edge==='Toe'||s.edge==='Right';
       gauge.style.visibility=degrees!==null&&(left||right)?'visible':'hidden';
       if(left||right)tilt.setAttribute('transform',(right?'translate(40 0) scale(-1 1) ':'')+'rotate(-'+degrees+' 5 22)');
