@@ -2,6 +2,7 @@
 import {createMap} from './explore-map.js?v=1';
 
 const $ = id => document.getElementById(id);
+const showReadings = window.ReplayMeter.mount($('hud'));
 const all = selector => [...document.querySelectorAll(selector)];
 const ink = {
   play:'M7 4v16l13-8z', pause:'M6 4h4v16H6z M14 4h4v16h-4z',
@@ -159,7 +160,7 @@ function detail() {
   if(state.ride!=='field') return `
     ${ridePicker()}
     <h3>Sutten descent</h3>
-    <dl class="stats">${stat('Elevation','altitude')+stat('Simulated lean','lean')}</dl>
+    <dl class="stats">${stat('Elevation','altitude')+stat('Run total','runTotal')}</dl>
     <div class="caption">Terrain view</div>
     ${choices({follow:'Follow',whole:'Run',all:'Resort'},'follow','cam')}
     <p class="note">A simulated four-minute descent on mapped terrain at Spitzingsee. ${state.ride==='skis'?'The ski rhythm comes from the three recorded snowboard turns.':'The trail changes colour with each edge.'}</p>
@@ -167,7 +168,7 @@ function detail() {
   return `
     ${ridePicker()}
     <h3>Turns 53–55</h3>
-    <dl class="stats">${stat('Front rotation','front')+stat('Est. boot lean','lean')}</dl>
+    <dl class="stats">${stat('Front rotation','front')+stat('Turn peak','turnPeak')}</dl>
     <div class="legend">${colorLabel('Front boot','mint')}${colorLabel('Rear · simulated','rose')}</div>
     ${plot()}
     <div class="turns">${turns.map(t=>`<button data-turn="${t.n}" aria-label="Jump to turn ${t.n} peak">T${t.n}<span>${t.duration.toFixed(2)} s</span></button>`).join('')}</div>
@@ -201,7 +202,7 @@ function makeFrame(kind) {
   });
   const result={el,ready};
   frames.set(kind,result);
-  el.src='mountain/'+kind+'.html?v=downhill1';
+  el.src='mountain/'+kind+'.html?v=meter1';
   $('scene').prepend(el);
   return result;
 }
@@ -250,24 +251,25 @@ function updatePlayer(){
     $('play').innerHTML=icon(s.playing?'pause':'play');
     $('play').setAttribute('aria-label',s.playing?'Pause replay':'Play replay');
   }
-  if($('lean'))$('lean').textContent=Math.round(s.lean)+'°';
-  if($('front'))$('front').textContent=Math.round(s.front)+'°/s';
+  if($('front')){
+    $('front').textContent=Math.round(s.front)+'°/s';
+    $('turnPeak').textContent=Math.round(turns.find(t=>t.n===s.turn).peak)+'°/s';
+  }
   if($('altitude'))$('altitude').textContent=Math.round(s.altitude)+' m';
+  let race='';
   if(state.tab==='turns'){
-    $('hud').textContent='Turn progress · '+reading;
     all('[data-peak]').forEach(b=>pressed(b,Number(b.dataset.peak)===s.turn));
   } else if(state.tab==='vs'){
-    $('hud').textContent=state.align ? Math.round(100*s.phase)+'% · '+(s.mine-s.theirs).toFixed(1)+' s apart' :
+    race=state.align ? Math.round(100*s.phase)+'% · '+(s.mine-s.theirs).toFixed(1)+' s apart' :
       s.phase===1 ? state.rival+' finishes '+(240-s.theirs)+' s earlier' :
         'You '+Math.round(100*s.phase)+'% · '+state.rival+' '+Math.round(s.peer/2.4)+'%';
     $('vsInfo').textContent=state.align?
       'Match the same point on the run and compare the time each rider needed to get there.':
       'Start together and see where a gap opens up. The pink trace follows '+state.rival+'.';
   } else if(f){
-    $('hud').textContent='Turn '+s.turn+' · '+(['Heel','Toe'].includes(s.edge)?'Likely '+s.edge.toLowerCase()+'side':s.edge);
     all('[data-turn]').forEach(b=>pressed(b,Number(b.dataset.turn)===s.turn));
-  } else $('hud').textContent=clips[currentClip].sport+' · '+Math.round(s.altitude)+' m · '+s.edge;
-  $('hud').classList.toggle('toes',s.edge==='Toe'||s.edge==='Right');
+  }
+  showReadings(s,race);
   cancelAnimationFrame(animation);
   if(s.playing)animation=requestAnimationFrame(updatePlayer);
 }
@@ -307,6 +309,7 @@ function setupPlayer(opts) {
     graph(samples(t.values,t.start/seconds,t.duration/seconds),[teal,gold,pink][i],false,true)).join('');
   else {
     const heights=api.profile(),min=Math.min(...heights);
+    if($('runTotal'))$('runTotal').textContent=(api.totalMetres()/1000).toFixed(2)+' km';
     profile=graph(samples(heights.map(z=>z-min),0,1,Math.max(...heights)-min),teal,false,true);
   }
   $('rail').querySelector('svg').innerHTML=profile;
@@ -337,7 +340,7 @@ async function show(tab,opts={}) {
   $('wait').hidden=false;
   $('wait').textContent=isMap?'Drawing the piste map…':'Opening the mountain…';
   $('atlas').hidden=!isMap;
-  $('overlays').hidden=$('transport').hidden=document.querySelector('.zoom').hidden=true;
+  $('hud').hidden=$('overlays').hidden=$('transport').hidden=document.querySelector('.zoom').hidden=true;
   $('mapKey').hidden=!isMap;
   for(const [kind,{el}] of frames) el.hidden=isMap||kind!==frameKind();
   updateStory();
@@ -354,7 +357,7 @@ async function show(tab,opts={}) {
       if(serial!==generation)return;
       api=player;
       setupPlayer(opts);
-      $('overlays').hidden=$('transport').hidden=false;
+      $('hud').hidden=$('overlays').hidden=$('transport').hidden=false;
     }
     $('wait').hidden=true;
     document.querySelector('.zoom').hidden=false;

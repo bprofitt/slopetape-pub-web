@@ -13,9 +13,11 @@
   <title>SlopeTape — Explore your snowboard and ski turns</title>
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="stylesheet" href="brand.css">
-  <link rel="stylesheet" href="explore.css?v=downhill1">
+  <link rel="stylesheet" href="explore.css?v=meter1">
+  <link rel="stylesheet" href="mountain/meter.css?v=1">
   <script defer src="turns.js"></script>
-  <script type="module" src="explore.js?v=downhill1"></script>
+  <script defer src="mountain/meter.js?v=1"></script>
+  <script type="module" src="explore.js?v=meter1"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -69,6 +71,7 @@
           </div>
           <div id="workspace">
             <div id="visual">
+              <div id="hud" hidden></div>
               <div id="scene">
                 <div id="wait" role="status">Opening the mountain…</div>
                 <canvas hidden id="atlas" aria-label="Interactive Spitzingsee map with simulated activity"></canvas>
@@ -86,7 +89,6 @@
                       <label>Outfit <select id="outfit"><option value="tide">Tide</option><option value="flare">Flare</option><option value="volt">Volt</option><option value="ember">Ember</option></select></label>
                     </div>
                   </div>
-                  <div id="hud" class="glass"></div>
                 </div>
                 <div class="glass zoom" hidden>
                   <button data-icon="plus" id="closer" aria-label="Zoom in"></button>
@@ -111,7 +113,8 @@
         <div class="source-row">
           <details id="credits"><summary>About the data &amp; maps</summary>
             <p>Turns 53–55 come from a December 2026 snowboard session at Spitzingsee. We removed the original location and clock from the excerpt. The recording combines GPS fixes about two seconds apart with motion from the front watch. We estimated boot lean relative to walking and inferred the edge for a regular stance. The avatar, snow and posture are illustrations.</p>
-            <p>I simulated the rear boot on turns 53 and 55 while I waited for the other sensors to arrive. Turn 54 has front data only. Full descents, other riders, speeds and activity layers are simulations on mapped terrain. The ski example borrows the recorded rhythm. This preview can’t show snow conditions or route safety.</p>
+            <p>Speed uses the horizontal distance between consecutive fixes and the rider’s elapsed time. Distance counts from the start of the replay, or the selected turn in the comparison. The ≈ symbol marks the estimated front-boot tilt. An uncertain reading means the available motion and GPS data don’t agree on an edge.</p>
+            <p>I simulated the rear boot on turns 53 and 55 while I waited for the other sensors to arrive. Turn 54 has front data only. Full descents, other riders and activity layers are simulations on mapped terrain. The ski example borrows the recorded rhythm and models the same roll on both skis. This preview can’t show snow conditions or route safety.</p>
             <p>Terrain © <a href="https://geodaten.bayern.de/opengeodata/OpenDataDetail.html?pn=dgm1">Bayerische Vermessungsverwaltung, DGM1</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Cropped, averaged to 10 m and shaded. Pistes and lifts © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a href="mountain/trails.json">Adapted map data</a>.</p>
           </details>
           <a class="more" href="examples.html">More ride examples <span aria-hidden="true">↗</span></a>

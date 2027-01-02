@@ -78,6 +78,7 @@ footer{text-align:center;padding:6px}footer a{color:white;padding:5px}
 /* Keep the layers separate from the camera buttons and away from the deck. */
 .descent .overlays{position:absolute;top:16px;right:16px;display:flex;align-items:center;gap:2px;background:#10182df5;border-radius:8px;padding:4px}
 .descent .layers{position:static;min-height:44px;background:transparent}
+.descent #tele[hidden]{display:none}
 .descent #tele{display:grid;gap:2px;font-variant-numeric:tabular-nums}
 .descent #altitude{font-size:12px;color:#c6d5e8}
 .descent #equipment{margin-right:8px;min-height:36px}

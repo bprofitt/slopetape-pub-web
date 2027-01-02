@@ -1,0 +1,56 @@
+/* A normal-flow part of the player. The canvas keeps all of its pointer area. */
+.ride-meter {
+  container: readings / inline-size;
+  flex: none;
+  background: #101c34;
+  color: #f4f7ff;
+  font: 700 14px/1 var(--body);
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid #344561;
+}
+.ride-meter[hidden],.meter-race[hidden] {display:none}
+.meter-row {
+  display: grid;
+  grid-template-columns: .87fr 1fr 1fr 1.16fr;
+  align-items: center;
+  text-align: center;
+  padding: 9px 0;
+  max-width: 900px;
+  margin: auto;
+}
+.meter-source,.meter-value {display:grid;align-items:center;justify-content:center;gap:4px 10px}
+.meter-value {border-left:1px solid #344561;grid-template-rows:auto auto;grid-auto-flow:column}
+.meter-source small,.meter-value span {
+  color: #b7c9e2;
+  font-size: 12px;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.meter-source small {color:#81d9ff}
+.meter-source strong {font-size:16px;line-height:26px}
+.meter-value div {white-space:nowrap;line-height:26px}
+.meter-value b {font:700 27px/1 var(--display);vertical-align:baseline}
+.meter-value small {font-size:13px;color:#c3d6ec}
+.meter-value svg {grid-area:1/1/3/2}
+.meter-value:is([data-side=Heel],[data-side=Left]) {color:#53f4e2}
+.meter-value:is([data-side=Toe],[data-side=Right]) {color:#ff70bd}
+.meter-value[data-side] span {color:inherit}
+.meter-race {text-align:center;padding:5px 0 6px;font-size:12px;background:#1a2945}
+@container readings (max-width:535px) {
+  .meter-row {padding:7px 0;grid-template-columns:1fr 1.1fr 1fr 1.13fr}
+  .meter-value,.meter-source {gap:3px}
+  .meter-source small,.meter-value span {font-size:11px;letter-spacing:.025em}
+  .meter-source strong {font-size:13px;line-height:22px}
+  .meter-value div {line-height:22px}
+  .meter-value b {font-size:23px}
+  .meter-value small {font-size:12px}
+  .meter-value svg {display:none}
+}
+@container readings (max-width:335px) {
+  .meter-source small,.meter-value span {font-size:10px;letter-spacing:0}
+  .meter-value b {font-size:21px}
+  .meter-value small {font-size:11px}
+}
+@media (max-height:460px) {
+  .meter-row {padding-block:4px}
+}

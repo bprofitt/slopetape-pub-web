@@ -395,6 +395,7 @@ function draw(){
  $('altitude').textContent=sport==='alpine_ski'&&!current.ski?'Skis unavailable · Snowboard':'Sutten · '+Math.round(point[2])+' m'+(current.ski?' · Skis':'');
  $('edge').textContent='Simulated · '+current.edge+' '+Math.round(Math.abs(current.roll))+'°';
  $('edge').style.color=current.color;
+ window.refreshMeter?.();
 }
 function pause(){playing=false;cancelAnimationFrame(raf);$('play').textContent='▶';$('play').setAttribute('aria-label','Play')}
 function tick(now){
@@ -436,7 +437,7 @@ function chooseSport(value){
  ride.courseHeading??=bearing(duration/2,duration/2);
  ride.windows??=transitionWindows(ride.samples);
  let profile=ride.fix.map(([t,x,y,z])=>[t*1000/duration,47-(z-980)*.088].join(',')).join(' ');
- document.querySelector('svg').innerHTML='<polyline points="'+profile+'" fill="none" stroke="#27e2c6" stroke-width="2.5" vector-effect="non-scaling-stroke"/>';
+ document.querySelector('.rail svg').innerHTML='<polyline points="'+profile+'" fill="none" stroke="#27e2c6" stroke-width="2.5" vector-effect="non-scaling-stroke"/>';
  rerender();
 }
 window.addEventListener('message',e=>{

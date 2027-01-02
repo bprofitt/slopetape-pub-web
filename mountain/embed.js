@@ -1,12 +1,21 @@
 // The same-origin preview drives the same position, projection and rig as the
 // standalone players. No URLs, commands or data are accepted from other frames.
 (() => {
-  if (!window.frameElement?.hasAttribute('data-studio')) return;
   const root = document.documentElement;
   const field = document.body.classList.contains('compare');
-  root.setAttribute('data-preview', '');
   let rival = null;
   let profile = [];
+  if (!window.frameElement?.hasAttribute('data-studio')) {
+    const render=window.ReplayMeter.mount($('hud'));
+    window.refreshMeter=()=>{
+      render(field?fieldStatus():descentStatus());
+      $('hud').hidden=false;
+      if(!field)$('tele').hidden=true;
+    };
+    if(field || !$('play').disabled)window.refreshMeter();
+    return;
+  }
+  root.setAttribute('data-preview', '');
 
   // Two simulated runs on the same descent. At equal route percentage the
   // clocks differ. At equal elapsed time the earlier finisher waits at the end.
@@ -68,12 +77,15 @@
   function fieldStatus(){
     const t=ghost?focus:active(), f=local(t);
     const r=signals(t,f), d=headingChange(t,f);
-    return {turn:t.n,front:r.front,rear:r.rear,lean:Math.abs(r.lean),edge:r.edge,
+    // The aligned comparison uses each selected turn's original duration.
+    const progress=window.ReplayMeter.sample(track,t.start+f*t.duration,ghost?t.start:0);
+    return {...progress,turn:t.n,front:r.front,rear:r.rear,lean:Math.abs(r.lean),edge:r.edge,
       gap:Math.abs(d.gap)*180/pi,phase,seconds,elapsed:phase*seconds,playing};
   }
   function descentStatus(){
     const s=descentSample(time);
-    return {altitude:point[2],edge:s.edge,lean:Math.abs(s.roll),phase:time/240,playing,
+    return {...window.ReplayMeter.sample(ride.fix,time),ski:s.ski,
+      altitude:point[2],edge:s.edge,lean:Math.abs(s.roll),phase:time/240,playing,
       seconds:240,elapsed:time,...(rival?race():{})};
   }
   function seek(f){
@@ -111,6 +123,7 @@
       load, seek, pause, camera:setCameraView,
       status:field?fieldStatus:descentStatus,
       profile:()=>profile,
+      totalMetres:()=>window.ReplayMeter.sample(ride.fix,duration).metres,
       play(){if(!playing) $('play').click()},
       peak(n){$('rows')?.querySelector('[data-turn="'+n+'"]')?.click()},
       zoomBy(k){$(k>1?'plus':'minus').click()},

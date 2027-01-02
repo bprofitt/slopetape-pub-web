@@ -488,6 +488,7 @@ function draw(){
  if(ghost&&!single)views.forEach(turnNumber);
  (single?[v]:ghost?views:[active()]).forEach(rider);
  readout(v);
+ window.refreshMeter?.();
  indicateSlow(phase*seconds,windows);
  $('seek').value=phase*10000;$('seek').setAttribute('aria-valuetext',ghost?Math.round(phase*100)+' percent':(phase*11.76).toFixed(2)+' seconds');$('time').textContent=ghost?(phase*100).toFixed(1)+'%':(phase*11.76).toFixed(1)+' s';
 
@@ -526,7 +527,7 @@ function setup(compare){
   }
   svg+='<polyline points="'+points+'" stroke="'+v.color+'" stroke-width="2.5" vector-effect="non-scaling-stroke" fill="none"/>'
  }
- document.querySelector('svg').innerHTML=svg;setCamera('chase')
+ document.querySelector('.rail svg').innerHTML=svg;setCamera('chase')
 }
 function tick(now){
  if(!playing)return;

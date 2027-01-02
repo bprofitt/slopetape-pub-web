@@ -1,6 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Simulated descent on the Sutten piste, Spitzingsee · SlopeTape</title>
-<link rel="stylesheet" href="../brand.css"><link rel="stylesheet" href="player.css?v=downhill1">
+<link rel="stylesheet" href="../brand.css"><link rel="stylesheet" href="player.css?v=meter1"><link rel="stylesheet" href="meter.css?v=1">
 <body class="descent">
+<div id="hud" hidden></div>
 <div id="stage">
 <canvas tabindex="0" aria-label="Simulated descent on the Sutten piste, Spitzingsee. Drag sideways to orbit or vertically to tilt. Arrow keys also work. Pinch to zoom."></canvas>
 <div class="cams"><button id="whole">Run</button><button id="all">Resort</button><button id="above">Overhead</button><button id="follow">Follow</button></div>
@@ -16,10 +17,10 @@
 <div class="transport"><button id="play" aria-label="Play" disabled>▶</button>
 <output id="time" aria-live="off">00:00</output>
 <div class="rail"><svg viewBox="0 0 1000 50" preserveAspectRatio="none" aria-hidden="true"></svg>
-<input type="range" min="0" max="240" step="0.1" id="seek" aria-label="Replay position"></div>
+<input type="range" min="0" max="240" step="0.1" id="seek" aria-describedby="tele" aria-label="Replay position"></div>
 <label class="kit"><span>Camera</span><select id="camera" aria-label="Camera"><option value="whole">Run</option><option value="all">Resort</option><option value="above">Overhead</option><option value="follow">Follow</option><option value="offset">Three-quarter</option><option value="side">Trackside</option><option value="face">Front</option><option value="sky">Sky follow</option></select></label>
 <select id="speed" aria-label="Playback speed" title="Auto slows to quarter speed near simulated edge changes"><option value="auto">Auto</option><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option><option value="8">8×</option><option value="16">16×</option></select>
 <label class="kit"><span>Rider</span><select id="character" aria-label="Rider"><option value="tide">Tide</option><option value="flare">Flare</option><option value="volt">Volt</option><option value="ember">Ember</option></select></label></div>
 <footer><select id="equipment" aria-label="Simulated equipment" hidden><option value="snowboard">Snowboard</option><option value="alpine_ski">Skis</option></select>
 <span lang="de"><a target="_top" href="../rechtliches.html#impressum">Impressum</a> · <a target="_top" href="../rechtliches.html#datenschutz">Datenschutz</a></span></footer>
-<script src="model.js?v=downhill1"></script><script src="../turns.js"></script><script src="mountain.js?v=downhill1"></script><script src="embed.js?v=downhill1"></script></body></html>
+<script src="model.js?v=downhill1"></script><script src="../turns.js"></script><script src="mountain.js?v=meter1"></script><script src="meter.js?v=1"></script><script src="embed.js?v=meter1"></script></body></html>
