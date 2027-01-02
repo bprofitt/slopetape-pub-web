@@ -1,4 +1,5 @@
 // Public, memory-only edition. All interactive views use bundled examples.
+import {mountGear} from './gear.js?v=1';
 import {createMap} from './explore-map.js?v=days2';
 import {summarizeDay,readings,previewItem,sampleDate,clock} from './ride-day.js?v=1';
 
@@ -22,6 +23,7 @@ const ink = {
   heatmap:'M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3z M9 2v17M15 5v17',
   friends:'M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M17 4a4 4 0 0 1 0 8M18 14a5 5 0 0 1 4 5v2',
   vs:'M4 22V3m0 1c6-5 11 4 17-1v11c-6 5-11-4-17 1M9 3v11m6-9v10m-11-5c6-5 11 4 17-1',
+  gear:'M8 3h8v4H8z M5 7h14l2 3v10H3V10z M3 13h18 M9 12v3m6-3v3',
   sessions:'M3 6h7l2 3h9v12H3z M3 6V3h8l2 2h7',
   check:'M4 12l5 5L20 6',
 };
@@ -48,13 +50,25 @@ function exampleDay(player,clip){
   }
   return dayCache.get(clip);
 }
-const views = {replay:'Replay',turns:'Turns',heatmap:'Heatmap',friends:'Friends',vs:'VS',sessions:'Sessions'};
+const views = {replay:'Replay',turns:'Turns',heatmap:'Heatmap',friends:'Friends',vs:'VS',sessions:'Sessions',gear:'Gear'};
 const state = {
   tab:'replay', ride:'field', selected:'board', outfit:'tide',
   run:1, stats:'run', friendsView:'meet', item:'day', recipient:'',
   layer:'traffic',focus:'resort',line:false,friends:true,pin:false,
   rival:'Mika',align:false,vsSport:'snowboard',
 };
+const gear=mountGear($('gearDemo'),{
+  onSport(sport){
+    state.selected=sport;
+    state.vsSport=sport==='skis'?'alpine_ski':'snowboard';
+  },
+  onReplay(run,sport){
+    state.run=run;
+    selectRide(sport);
+    bringIntoView();
+    document.querySelector('[data-tab="replay"]').focus({preventScroll:true});
+  }
+});
 const fieldStart = 2.45 / seconds;
 const rival = () => ({name:state.rival,finish:state.rival==='Mika'?236:233,align:state.align});
 const maps = () => ['heatmap','friends'].includes(state.tab);
@@ -136,7 +150,8 @@ function displayStats(day){
   $('runGrid').innerHTML=whole?statGrid(day.totals,'Day statistics')+
     `<p class="note">${sampleDate} · 3 simulated runs · ${sports[state.ride]}</p>`:
     statGrid(run,'Run statistics')+
-    `<p class="note">Altitude ${Math.round(run.low)}–${Math.round(run.high)} m · ${clock(run.seconds)} elapsed · No GPS gaps</p>`;
+    `<p class="note">Altitude ${Math.round(run.low)}–${Math.round(run.high)} m · ${clock(run.seconds)} elapsed · No GPS gaps</p>
+    <button class="gear-link" data-go="gear">Gear · ${gear.assignment(state.ride,state.run)}</button>`;
 }
 function friendPanel(){
   const modes=choices({meet:'Meet up',sync:'Peer Sync'},state.friendsView,'friends-view');
@@ -214,7 +229,8 @@ function detail() {
     ${runPicker()}
     ${action('Open run '+state.run+' in Replay','selected')}
     <div class="day-links"><button data-go="sync">Preview day card</button>
-    <button data-go="linked">Recorded turns 53–55</button></div>`;
+    <button data-go="gear">Assign gear</button>
+    <button data-go="linked">Turns 53–55</button></div>`;
   if(state.ride!=='field') return `
     ${ridePicker()}
     <h3>Sutten descent</h3>
@@ -402,6 +418,15 @@ async function show(tab,opts={}) {
   showMenu(false);
   $('app').dataset.panel=tab;
   all('[data-tab]').forEach(b=>pressed(b,b.dataset.tab===tab));
+  $('workspace').hidden=tab==='gear';
+  $('gearDemo').hidden=tab!=='gear';
+  if(tab==='gear'){
+    $('wait').hidden=$('hud').hidden=true;
+    gear.show(state.selected);
+    if(restoreFocus)document.querySelector('[data-tab="gear"]').focus({preventScroll:true});
+    updateStory();
+    return;
+  }
   $('inspector').innerHTML=detail();
   if(restoreFocus){
     const control=active.id==='clip'?$('clip'):
@@ -475,6 +500,7 @@ const instructions={
   heatmap:'Zoom into a piste, change the layer or add your own line.',
   friends:'Drop a meeting pin or try Peer Sync with a friend.',
   vs:'Race a friend by time or line up the same stretch of piste.',
+  gear:'Assign each run a setup. Compare visits to see what happened when you switched back.',
   sessions:'Pick a run to see its line. Open it in Replay to compare its statistics with the day.'
 };
 const steps=[
@@ -496,7 +522,9 @@ const steps=[
     midway(){state.pin=$('showPin').checked=true;updateMap()}},
   {name:'Peer Sync',text:'Mika can compare your day totals. Sharing the shape of your run takes a separate choice.',tab:'friends',
     state:{friendsView:'sync',item:'day',recipient:'Mika',selected:'skis'},
-    midway(){simulateExchange(false)}}
+    midway(){simulateExchange(false)}},
+  {name:'Compare gear',text:'Check how often you used each setup. Compare the same turns before and after a swap.',tab:'gear',
+    state:{selected:'skis'}}
 ];
 const tour={running:false,active:false,index:0,last:0,ms:0,raf:0,finished:false};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -739,22 +767,24 @@ function openSharing(){
 function openExample(hash){
   manual();
   if(hash==='#peer-sync')openSharing();
-  else show('sessions');
+  else if(hash==='#ghost')show('vs');
+  else show(hash==='#gear'?'gear':'sessions');
   document.querySelector('[data-tab][aria-pressed=true]').focus({preventScroll:true});
   bringIntoView();
 }
+const examples=['#day-stats','#peer-sync','#gear','#ghost'];
 function reveal(hash){
   const node=$(hash.slice(1));
   if(node?.tagName==='DETAILS')node.open=true;
-  if(hash==='#day-stats'||hash==='#peer-sync')openExample(hash);
+  if(examples.includes(hash))openExample(hash);
 }
 window.addEventListener('hashchange',()=>reveal(location.hash));
 all('a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{
   if(a.hash==='#explore')manual();
-  if(location.hash===a.hash||a.hash!=='#day-stats'&&a.hash!=='#peer-sync')reveal(a.hash);
+  if(location.hash===a.hash||!examples.includes(a.hash))reveal(a.hash);
 }));
 // Keep older ride bookmarks useful after moving detailed examples off the homepage.
-const legacy=new Set('mountain questions demo raw practice catch rhythm debrief coach visits torso studio runs gear apps web-app heatmap protected how cues timing grip angle edge ski-timing open progress'.split(' '));
+const legacy=new Set('mountain questions demo raw practice catch rhythm debrief coach technique visits torso studio runs apps web-app heatmap protected how cues timing grip angle edge ski-timing open progress'.split(' '));
 const old=location.hash.slice(1);
 const skis=new URLSearchParams(location.search).get('sport')==='skis';
 if(legacy.has(old)&&!['mountain','web-app','heatmap','demo'].includes(old)){
@@ -765,7 +795,7 @@ if(legacy.has(old)&&!['mountain','web-app','heatmap','demo'].includes(old)){
     state.vsSport=skis?'alpine_ski':'snowboard';
   }
   reveal(location.hash);
-  if(!['day-stats','peer-sync'].includes(old))show(old==='demo'?'turns':old==='heatmap'?'heatmap':'replay');
+  if(!examples.includes(location.hash))show(old==='demo'?'turns':old==='heatmap'?'heatmap':'replay');
   if(legacy.has(old)){
     history.replaceState(null,'','#explore');
     $('explore').scrollIntoView();

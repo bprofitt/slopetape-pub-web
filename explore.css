@@ -44,6 +44,9 @@ nav a,.actions a{font-weight:bold;text-decoration:none;padding:11px 0}
 .modes button[aria-pressed=true]{color:var(--ink);background:var(--bright-teal)}
 .modes button[aria-pressed=false]:hover{color:white;background:#202e4c}
 .modes button[aria-pressed=false] svg{color:var(--mint)}
+/* Reserve the longer Resume label. A moving scene turns a horizontal
+   swipe into unwanted camera tilt when the user takes over the tour. */
+@media(min-width:581px){#demoLabel{min-width:7.25em}}
 #story{color:var(--dim);font-size:.9rem;line-height:1.4;flex:1;text-wrap:pretty}
 #story b{font-weight:700;color:white;margin-right:6px}
 #tour.guided #story b{display:block;color:var(--mint)}
@@ -298,10 +301,15 @@ h2{font-size:clamp(2.2rem,3.8vw,3.2rem)}
   .view-options{order:1}
   .camera-wrap select{font-size:.76rem;padding-right:2px}
 }
+@media(max-width:450px){
+  #tabs{display:grid;grid-template-columns:repeat(4,1fr);padding-block:4px}
+  #tabs button{flex-direction:row;height:41px;font-size:.78rem}
+  #tabs button svg{display:none}
+}
 @media(max-width:390px){
   .camera-wrap>span{display:none}
   .camera-wrap select{padding-left:6px}
-  #tabs button{font-size:.657rem}
+
   .hero-layout .actions{gap:8px 12px;font-size:.81rem}
   .hero-copy h1{font-size:9.65vw}
   #inspector{--pad:11px;column-gap:5px}
@@ -327,17 +335,18 @@ h2{font-size:clamp(2.2rem,3.8vw,3.2rem)}
 .reading-grid dd{font-size:clamp(.94rem,1.35vw,1.13rem);font-weight:bold;letter-spacing:-.03em}
 #runGrid .note{margin-top:7px;font-size:.79rem}
 #altitude{padding-left:.35em;color:white}
-.day-links{display:flex;justify-content:space-between;gap:4px}
-.day-links button{color:var(--mint);background:none;padding:0;text-decoration:underline;text-underline-offset:.24em}
+.day-links{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.day-links button,.gear-link{color:var(--mint);background:none;padding:0;text-decoration:underline;text-underline-offset:.24em}
 .day-links button:last-child{color:var(--dim)}
-.day-links button:hover{color:white}
+.day-links button:hover,.gear-link:hover{color:white;background:none}
+.gear-link{font-size:.84rem}
 .peer-card{padding:12px 14px;background:#0d172b;border-left:3px solid var(--rose);border-radius:0 7px 7px 0}
 .peer-card strong{color:var(--paper)}
 .peer-card p{font-size:.84rem;margin-top:5px}
 #receipt p{display:flex;align-items:center;gap:6px;color:var(--mint);font-size:.84rem;margin-bottom:8px}
 #receipt svg{flex:none}
 #receipt button{width:100%}
-.highlights{display:grid;grid-template-columns:1fr 1fr;gap:6%;padding-block:26px 36px;border-top:1px solid var(--rule)}
+.highlights{display:grid;grid-template-columns:repeat(3,1fr);gap:4%;padding-block:26px 36px;border-top:1px solid var(--rule)}
 .highlights article{display:flex;flex-direction:column;align-items:flex-start}
 .highlights .eyebrow{margin-bottom:6px;font-size:.86rem}
 .highlights h2{font-size:clamp(2rem,3vw,2.7rem)}
@@ -345,7 +354,7 @@ h2{font-size:clamp(2.2rem,3.8vw,3.2rem)}
 .highlights a{font-weight:bold;text-decoration:none;color:var(--mint);padding:8px 0;margin-top:auto}
 .highlights a:hover{text-decoration:underline}
 .highlights a span{margin-left:4px}
-.highlights article+article :is(.eyebrow,a){color:var(--rose)}
+.highlights article:nth-child(2) :is(.eyebrow,a){color:var(--rose)}
 @media(max-width:850px){
   .reading-grid dd{font-size:.9rem}
   .day-links button,.reading-grid dt{font-size:.76rem}

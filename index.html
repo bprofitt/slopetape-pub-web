@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10182d">
-  <meta name="description" content="Replay ski and snowboard runs at Spitzingsee, compare run statistics with your day totals and try peer-to-peer sharing with simulated friends.">
+  <meta name="description" content="Replay ski and snowboard runs at Spitzingsee, track gear, compare run statistics with your day totals and try peer-to-peer sharing with simulated friends.">
   <meta property="og:title" content="SlopeTape — Don’t just track your ride. Understand it.">
   <meta property="og:description" content="Try a day on the slopes. Replay a run, check your totals and see what you can share with friends.">
   <meta property="og:type" content="website">
@@ -13,11 +13,12 @@
   <title>SlopeTape — Explore your snowboard and ski turns</title>
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="stylesheet" href="brand.css">
-  <link rel="stylesheet" href="explore.css?v=days2">
+  <link rel="stylesheet" href="explore.css?v=gear1">
+  <link rel="stylesheet" href="gear.css?v=1">
   <link rel="stylesheet" href="mountain/meter.css?v=1">
   <script defer src="turns.js"></script>
   <script defer src="mountain/meter.js?v=2"></script>
-  <script type="module" src="explore.js?v=days2"></script>
+  <script type="module" src="explore.js?v=gear2"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -48,7 +49,7 @@
       </div>
     </section>
     <section id="explore" aria-label="Interactive SlopeTape web app preview">
-      <span class="sr" id="day-stats"></span><span class="sr" id="peer-sync"></span>
+      <span class="sr" id="day-stats"></span><span class="sr" id="peer-sync"></span><span class="sr" id="gear"></span><span class="sr" id="ghost"></span>
       <div class="shell" id="workbench">
         <h2 class="sr">Explore the SlopeTape web app</h2>
         <noscript>Turn on JavaScript to try the interactive preview. You can also <a href="examples.html">read the ride examples</a>.</noscript>
@@ -117,6 +118,7 @@
             </div>
             <aside id="inspector" aria-label="Ride details and controls"></aside>
           </div>
+          <div class="gear-demo" id="gearDemo" hidden></div>
         </div>
         <div class="source-row">
           <details id="credits"><summary>About the data &amp; maps</summary>
@@ -124,6 +126,7 @@
             <p>Speed uses the horizontal distance between consecutive fixes and the rider’s elapsed time. Distance counts from the start of the replay, or the selected turn in the comparison. The ≈ symbol marks the estimated front-boot tilt. An uncertain reading means the available motion and GPS data don’t agree on an edge.</p>
             <p>I simulated the rear boot on turns 53 and 55 while I waited for the other sensors to arrive. Turn 54 has front data only. Full descents, other riders and activity layers are simulations on mapped terrain. The ski example borrows the recorded rhythm and models the same roll on both skis. This preview can’t show snow conditions or route safety.</p>
             <p>Sessions shows three simulated runs for each sport. The day totals cover one sport at a time and exclude the recorded excerpt. Descent adds up downhill changes in elevation. Average speed uses total distance and track time. Top speed uses a window of at least three seconds and two intervals. Turn counts come from simulated edge changes.</p>
+            <p>Gear uses the simulated day for usage. The turn labels come from a separate five-pair coaching exercise. The stationary angle example uses two simulated watches. No equipment was tested on snow.</p>
             <p>Terrain © <a href="https://geodaten.bayern.de/opengeodata/OpenDataDetail.html?pn=dgm1">Bayerische Vermessungsverwaltung, DGM1</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Cropped, averaged to 10 m and shaded. Pistes and lifts © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a href="mountain/trails.json">Adapted map data</a>.</p>
           </details>
           <a class="more" href="examples.html">More ride examples <span aria-hidden="true">↗</span></a>
@@ -135,6 +138,12 @@
           <h2>Which run was your quickest?</h2>
           <p>Start with the whole day in Sessions. Pick a descent to see its time, distance, turns and speed, then replay the line you took.</p>
           <a href="#day-stats">Compare three runs <span aria-hidden="true">↑</span></a>
+        </article>
+        <article>
+          <p class="eyebrow">Gear tracker</p>
+          <h2>Did the swap help?</h2>
+          <p>Track which setup you rode on each run. Try different bindings or skis, then switch back and compare the same turns.</p>
+          <a href="#gear">Track and compare gear <span aria-hidden="true">↑</span></a>
         </article>
         <article>
           <p class="eyebrow">Friends · Peer Sync</p>
@@ -150,9 +159,10 @@
         <div class="questions">
           <details id="watches"><summary>Can I use a watch I already own?</summary><p>We’ve focused on Samsung Galaxy Watch4 models running Wear OS. Strap one watch to a boot to record motion. Use two to see which leg moves first, or add a third for upper-body timing. <a href="examples.html#watches">See the watch setup</a>.</p></details>
           <details><summary>Do I need a phone or GPS on the slope?</summary><p>The watch can record on its own. Recording starts with the app controls locked to help prevent accidental taps. GPS is optional. Add a GPX track for route context or choose to include watch GPS in your review.</p></details>
-          <details><summary>Which parts of this demo are real?</summary><p>The front-boot rotation and GPS for snowboard turns 53–55 come from a ride at Spitzingsee. The rear boot is simulated. The longer runs use real terrain with simulated motion. The friends, VS results and heatmaps use sample data. <a href="#credits">Check the data sources</a>.</p></details>
-          <details><summary>Can I tell whether I carved or skidded?</summary><p>Compare the direction your boot turns with your GPS track. A widening gap can suggest a skid. GPS spacing and the way you move inside the boot can also affect the result. The sensors can’t measure grip directly. <a href="examples.html#catch">Explore an edge change</a>.</p></details>
+          <details><summary>Which parts of this demo are real?</summary><p>The front-boot rotation and GPS for snowboard turns 53–55 come from a ride at Spitzingsee. The rear boot is simulated. The longer runs use real terrain with simulated motion. The gear comparisons, friends, VS results and heatmaps use sample data. <a href="#credits">Check the data sources</a>.</p></details>
+          <details><summary>Can I tell whether I carved or skidded?</summary><p>Compare the direction your boot turns with your GPS track. A widening gap can suggest a skid. GPS spacing and the way you move inside the boot can also affect the result. The sensors can’t measure grip directly. <a href="examples.html#catch">Explore an edge change</a> or <a href="examples.html#technique">see why Technique lab can withhold a suggestion</a>.</p></details>
           <details><summary>How do I go from a day’s totals to one run?</summary><p>In the web app, open a day in Sessions and choose a run in Replay. On Android, iOS and Linux, open Mountain Replay and choose a run or the whole route. Use Ride day to adjust the start and end of a descent. Compare track time, distance, descent, average and sustained top speed, plus turns and altitude when available. GPS gaps don’t count toward track time. <a href="#day-stats">Try the sample day</a>.</p></details>
+          <details><summary>Where do I track and compare gear?</summary><p>Open Gear in the web app or Gear tracker in the native apps. Save your setups and assign one to each ride. Check how often you used each setup, then compare similar turns on the same line. Repeat on the original gear to see whether the difference holds up. <a href="#gear">Try a simulated comparison</a> or <a href="examples.html#gear">see how to record your stance</a>.</p></details>
           <details><summary>How does peer-to-peer sharing work?</summary><p>In the private beta, approve each other in Friends, then connect. You can compare pairing codes in person. A direct connection can work on a shared local network. Some networks need a configured relay. If direct connections are unavailable, you can still send day cards and ghosts through a private relay. Group heatmaps need a peer connection. Choose a day card or ghost in VS, or a group heatmap in Friends. Check the preview and recipients before you confirm. <a href="#peer-sync">See what each option shares</a>.</p></details>
           <details><summary>Who can see my rides or my location?</summary><p>This demo never connects to anyone or requests your position. In the apps your rides start out private. A day card leaves out your GPS line. A ghost or heatmap can reveal where you rode, and recipients can keep a copy. Nearby search shares a rounded position with selected friends. A meeting pin, live location and contributing to a piste map each need a separate choice.</p></details>
           <details><summary>Can friends follow me when my phone is locked?</summary><p>Live location stops when you hide the app or lock the screen. The optional Sync when locked setting can retry pending day cards and ghosts for up to eight hours. Delivery depends on your device and connection.</p></details>
@@ -165,7 +175,7 @@
       <div class="shell split">
         <div><p class="eyebrow">Roadmap</p><h2>What’s next?</h2></div>
         <ol class="road">
-          <li><span>Private beta</span><h3>Review your day</h3><p>Record on Wear OS, split a timed track into runs and compare each descent with your day totals. <a href="#beta">Ask about testing</a>.</p></li>
+          <li><span>Private beta</span><h3>Review your day</h3><p>Record on Wear OS, split a timed track into runs and compare each descent with your day totals. <a href="#gear">Track the gear you rode</a>. <a href="#beta">Ask about testing</a>.</p></li>
           <li><span>In testing</span><h3>Ride together</h3><p>Try Peer Sync with approved friends. Exchange day cards and ghosts, set a meeting point or pool new runs in a private group heatmap.</p></li>
           <li><span>Up next</span><h3>Test on snow</h3><p>Check boot timing, nearby connections, delivery after screen lock and native iPhone builds. Desktop practice remains experimental.</p></li>
         </ol>

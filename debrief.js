@@ -42,7 +42,7 @@
     for (const [k,v] of Object.entries(attrs)) element.setAttribute(k,v);
     return element;
   };
-  function plot(root, series, min, max, binned) {
+  function plot(root, series, min, max, binned, description) {
     const chart = svg('svg',{viewBox:'0 0 540 174',role:'img'});
     const y = value => 155 - (value-min)*142/(max-min);
     const x = t => 42 + 485*t;
@@ -67,9 +67,9 @@
     const key = root.querySelector('.plot-key');
     const names = roles();
     if (!binned) names.push('Torso');
-    chart.setAttribute('aria-label',binned
+    chart.setAttribute('aria-label',description || (binned
       ? names[0]+' boot roll rises first. '+names[1]+' boot roll follows in the same direction. Units are radians per second.'
-      : names[0]+' boot rotates first. '+names[1]+' follows and the torso rotates the other way. Units are radians per second.');
+      : names[0]+' boot rotates first. '+names[1]+' follows and the torso rotates the other way. Units are radians per second.'));
     key.replaceChildren(...names.map(name => {
       const item = document.createElement('span');
       item.textContent = name;
@@ -140,6 +140,32 @@
     rotationTime.setAttribute('aria-valuetext',label);
     choose(starts,data.starts.indexOf(time));
   }
+  // Synthetic Technique lab explanation. The two 20-bin traces coincide in
+  // this fixture. The app computes the decision, the page previews its outcomes.
+  const roll = Array.from({length:20},(_,i) => Math.sin(i*Math.PI/20));
+  const labSlider = id('lab-time');
+  let labCursor;
+  function scrubLab() {
+    const bin = Number(labSlider.value);
+    const value = (bin+1)+' / 20 · '+roll[bin].toFixed(2)+' rad/s';
+    labCursor((bin+.5)/20);
+    id('lab-rate').textContent = value;
+    labSlider.setAttribute('aria-valuetext',value);
+  }
+  function labAnswer() {
+    const [a,b] = roles().map(role => role.toLowerCase());
+    const outcomes = {
+      eligible:'Tentative match · Carved. This 4 s turn matched the carved average. Skidded turns averaged 5 s. The '+b+' boot’s roll rate also favoured carved, while the '+a+' boot’s rate favoured skidded.',
+      known:'No prediction. Choose a rider outside both the training and test groups.',
+      clock:'No prediction. Check that the watches agree on time and that both mounts are secure.',
+      close:'No prediction. The two closest patterns are too similar to separate.',
+      outside:'No prediction. This turn falls outside the range of the labelled examples.'
+    };
+    id('lab-answer').textContent = outcomes[id('lab-case').value];
+  }
+  labSlider.addEventListener('input',scrubLab);
+  id('lab-case').addEventListener('change',labAnswer);
+
   function selectSport(ski) {
     skiing = ski;
     choose(sport.querySelectorAll('button'),Number(ski));
@@ -152,6 +178,11 @@
     answer();
     selectTurn(turnIndex);
     selectPass(passIndex);
+    id('visit-ghost').href = (ski?'./?sport=skis':'./')+'#ghost';
+    labCursor = plot(id('lab-plot'),[roll,roll],0,1,true,
+      'Both boots have identical roll traces, peaking at 1 radian per second near halfway.');
+    scrubLab();
+    labAnswer();
     rotationCursor = plot(rotationPlot,data.rotation,-1.5,1.5,false);
     scrubTorso();
   }

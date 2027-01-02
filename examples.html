@@ -14,6 +14,7 @@
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="stylesheet" href="brand.css">
   <link rel="stylesheet" href="styles.css?v=logo1">
+  <link rel="stylesheet" href="gear.css?v=1">
   <script defer src="assets/field-motion.js"></script>
   <script defer src="turns.js"></script>
   <script defer src="review.js"></script>
@@ -21,8 +22,9 @@
   <script defer src="lessons.js?v=logo1"></script>
   <script defer src="app.js?v=crew1"></script>
   <script defer src="assets/ride-examples.js?v=1"></script>
-  <script defer src="debrief.js?v=carve1"></script>
+  <script defer src="debrief.js?v=lab1"></script>
   <script defer src="mountain/switch.js?v=meter1"></script>
+  <script type="module" src="gear.js?v=1"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -135,7 +137,7 @@
       </div>
     </section>
     <section id="debrief" class="shell debrief" aria-labelledby="debrief-heading">
-      <span class="topic-anchor" id="coach"></span><span class="topic-anchor" id="visits"></span><span class="topic-anchor" id="torso"></span><span class="topic-anchor" id="studio"></span>
+      <span class="topic-anchor" id="coach"></span><span class="topic-anchor" id="technique"></span><span class="topic-anchor" id="visits"></span><span class="topic-anchor" id="torso"></span><span class="topic-anchor" id="studio"></span>
       <p class="eyebrow">Inside the apps · Simulated examples</p>
       <div class="debrief-title">
         <h2 id="debrief-heading">What changed on that run?</h2>
@@ -146,6 +148,7 @@
       </div>
       <div class="debrief-nav" role="group" aria-label="Explore the ride debrief" hidden>
         <a href="#coach" aria-controls="ask-panel">Ask about a turn</a>
+        <a href="#technique" aria-controls="lab-panel">Technique lab</a>
         <a href="#visits" aria-controls="day-panel">Compare runs</a>
         <a href="#torso" aria-controls="watch-panel">Third watch</a>
         <a href="#studio" aria-controls="clip-panel">Private clips</a>
@@ -170,7 +173,7 @@
             <summary>How does the app choose a comparison?</summary>
             <p>Enable optional paired research and open a paired report in <b>Ride day</b>. Follow the colour timeline to a turn that stood out. SlopeTape looks for the same direction and, where possible, a similar edge, pace, pitch and line. You can pick a different match.</p>
             <p>Each of the six answers points to the seconds it uses or explains what’s missing. Scrub the approach in real time, then compare the turns at the same percentage of each one. The five estimated phases run from initiation through engagement, shaping and release to transition.</p>
-            <p>In the separate experimental model, you can inspect which measurements supported a suggestion, which pointed the other way and what the alternative was. Both tools work offline.</p>
+            <p>In <a href="#technique">Technique lab</a>, you can inspect which measurements supported a suggestion, which pointed the other way and what the alternative was. Both tools work offline.</p>
           </details>
         </div>
         <div id="turn-plot" class="motion-plot" hidden>
@@ -189,6 +192,33 @@
           <p class="plot-foot">Median roll rate in 20 equal parts of the turn. The app checks the original samples to estimate which boot started first.</p>
         </div>
       </article>
+      <article id="lab-panel" class="debrief-panel" aria-labelledby="lab-title" hidden>
+        <div>
+          <h3 id="lab-title">Why did it suggest a carve?</h3>
+          <p>Technique lab compares a turn with examples labelled by riders. The app checks its model on separate riders. Try a simulated result for a rider who was in neither group.</p>
+          <div class="ask-pick">
+            <label for="lab-case">Try changing the evidence</label>
+            <select id="lab-case">
+              <option value="eligible">New rider, both watches checked</option>
+              <option value="known">Rider already in the model</option>
+              <option value="clock">Clock or mount uncertain</option>
+              <option value="close">Two similar matches</option>
+              <option value="outside">No similar examples</option>
+            </select>
+          </div>
+          <p class="coach-answer" id="lab-answer" role="status"></p>
+          <p>Suggestions leave your labels unchanged. A match can’t confirm grip or edge contact.</p>
+        </div>
+        <div id="lab-plot" class="motion-plot">
+          <div class="plot-top"><b>Boot roll</b><span>Simulated · Experimental</span></div>
+          <p class="plot-meta">Turn 1 · 8.00–12.00 s · Both traces overlap</p>
+          <div class="trace"></div>
+          <label for="lab-time">Roll rate on both boots <output id="lab-rate" for="lab-time"></output></label>
+          <input type="range" min="0" max="19" value="10" id="lab-time">
+          <div class="plot-key"></div>
+          <p class="plot-foot">The sample model got 4 of 6 turns right on its separate test group. The count includes turns where it made no prediction. This small simulation tells us little about real rides.</p>
+        </div>
+      </article>
       <article id="day-panel" class="debrief-panel" aria-labelledby="day-title">
         <div>
           <h3 id="day-title">Were my boots closer in sync by lunch?</h3>
@@ -199,6 +229,7 @@
             <p>Compare the last pass with <b>both</b> earlier passes on setup A. Your typical gap was 135 ms. The latest result still fits your previous variation once timing uncertainty is included. A smaller gap alone doesn’t mean you improved or got tired.</p>
             <p>Here the app suggests turn 2 on passes one and four. With saved recordings, choose <b>Open suggested ghost</b> in <b>My visits</b>. The app checks both recordings and GPS coverage before lining up the turns by elapsed time or turn phase.</p>
           </details>
+          <p><a id="visit-ghost" href="./#ghost">Open a sample ghost in VS</a> to try a separate simulated descent on Sutten.</p>
           <a class="more-story" href="#gear">Try changing one piece of gear</a>
         </div>
         <div class="motion-plot" id="visit-plot">
@@ -498,7 +529,7 @@
         <div aria-live="polite"><h3></h3><p id="caption"></p><a id="compareLink" href="#demo">Try the recorded comparison</a></div>
         <div class="captures"></div>
       </div>
-      <small>Actual Linux desktop review panels, captured with simulated sessions. The board angle example uses a separate generated exercise. Select a screen to enlarge it.</small>
+      <small>Actual Linux desktop review panels, captured with simulated sessions. The board angle example uses a separate generated exercise. Select a screen to enlarge it. <a href="#gear">Try Estimate board angle under Snowboard in Gear</a>.</small>
       <dialog aria-label="Expanded app screenshot"><div><a target="_blank" rel="noopener">Full resolution</a><button autofocus>Close</button></div><img alt=""></dialog>
     </section>
     <section class="phone-review" id="web-app" aria-labelledby="phone-title">
@@ -516,6 +547,8 @@
             <summary>What if I have watch recordings?</summary>
             <p>Open the watch ZIP files in the web app. Check the boot assignments and timing before comparing both legs. You can also load a regional terrain pack for offline replay, line up two turns in Replay Studio and export a silent comparison clip.</p>
           </details>
+          <h3>Which setup did I use?</h3>
+          <p>In <b>Gear</b>, add setups for each sport. Assign them to rides and compare their settings, days, distance and descent. Keep simulations separate from your recorded history. <a href="#gear">Try Gear tracker</a>.</p>
           <h3>Can we compare runs without sharing the whole track?</h3>
           <p>Pair in <b>Friends</b> and check the same code on both devices. Connect directly on a local network or use a configured relay. In <b>VS</b>, choose a day card to share totals and any supported turn timing. Your GPS line and notes stay out of the card. <a href="./#peer-sync">Try Peer Sync with sample data</a>.</p>
           <details>
@@ -544,6 +577,7 @@
       </div>
     </section>
     <section class="shell lesson" id="gear" aria-labelledby="gear-title">
+      <div id="sampleGear" class="gear-demo"></div>
       <div>
         <p class="eyebrow">Compare your gear · Equipment A/B</p>
         <h2 id="gear-title">What if I changed my bindings?</h2>
@@ -588,9 +622,11 @@
             </svg>
             <figcaption>Measure between the binding centres and note both rotations. This example shows a regular stance.</figcaption>
           </figure>
+          <p><b>Web app</b> · Gear → Add setup → Assign gear. Choose Compare setups or Compare visits. <a href="./#gear">Try the sample in the web preview</a>.</p>
+          <p><b>Android, iOS and Linux</b> · Open Gear tracker to check your setup history. Snowboarders can also try <b>Estimate board angle</b> with a stationary exercise.</p>
           <p><b>Linux</b> · Sessions → Open coaching library</p>
           <p><b>Android</b> · Sessions → Analyze local recordings → Open local evidence library</p>
-          <p>Select the first session, choose <b>Compare selected session</b>, set the mode to <b>Equipment A/B</b> and pick session B. Choose <b>Compare matched turns</b> to see the results in <b>Progress</b>.</p>
+          <p>In the local library, select the first session, choose <b>Compare selected session</b>, set the mode to <b>Equipment A/B</b> and pick session B. Choose <b>Compare matched turns</b> to see the results in <b>Progress</b>.</p>
           <p>Each summary needs at least three matched turn pairs in that group. For a repeat with unchanged gear, choose <b>Same setup progression</b>.</p>
         </details>
       </div>
