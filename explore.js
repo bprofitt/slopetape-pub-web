@@ -1,5 +1,5 @@
 // Public, memory-only edition. All interactive views use bundled examples.
-import {playIntro} from './intro.js?v=2';
+import {playIntro} from './intro.js?v=3';
 import {mountGear} from './gear.js?v=1';
 import {createMap} from './explore-map.js?v=days2';
 import {mountBreakdown,sampleDay} from './run-breakdown.js?v=1';
@@ -309,7 +309,7 @@ function makeFrame(kind) {
   });
   const result={el,ready};
   frames.set(kind,result);
-  el.src='mountain/'+kind+'.html?v=runs1';
+  el.src='mountain/'+kind+'.html?v=decal1';
   $('scene').prepend(el);
   return result;
 }
@@ -829,13 +829,14 @@ function openExample(hash){
     show('sessions').then(()=>{if(!sheet.hidden)focusSheet();else bringIntoView()});
     return;
   }
-  if(hash==='#peer-sync')openSharing();
+  if(hash==='#heatmap')show('heatmap');
+  else if(hash==='#peer-sync')openSharing();
   else if(hash==='#ghost')show('vs');
   else show(hash==='#gear'?'gear':'sessions');
   document.querySelector('[data-tab][aria-pressed=true]').focus({preventScroll:true});
   bringIntoView();
 }
-const examples=['#day-stats','#run-breakdown','#peer-sync','#gear','#ghost'];
+const examples=['#heatmap','#day-stats','#run-breakdown','#peer-sync','#gear','#ghost'];
 function reveal(hash){
   const node=$(hash.slice(1));
   if(node?.tagName==='DETAILS')node.open=true;
@@ -863,8 +864,8 @@ if(legacy.has(old)&&!['mountain','web-app','heatmap','demo'].includes(old)){
     state.vsSport=skis?'alpine_ski':'snowboard';
   }
   reveal(location.hash);
-  if(!examples.includes(location.hash))show(old==='demo'?'turns':old==='heatmap'?'heatmap':'replay');
-  if(legacy.has(old)){
+  if(!examples.includes(location.hash))show(old==='demo'?'turns':'replay');
+  if(legacy.has(old)&&old!=='heatmap'){
     history.replaceState(null,'','#explore');
     $('explore').scrollIntoView();
   }

@@ -34,20 +34,52 @@ function ink(d,fill,weight=0,stroke=outline){
  if(fill){g.fillStyle=fill;g.fill(path)}
  if(weight){g.lineWidth=weight;g.strokeStyle=stroke;g.stroke(path)}
 }
+// The cassette and SlopeTape lettering share one die-cut backing. The paths
+// follow the dark brand lockup, so even the offline first frame needs no font.
+// Draw in helmet space. Keep the rear decal readable as the camera orbits.
+function helmetSticker(turn,face,up){
+ const ice='#f5fbff',mint='#00d6c1',pink='#ff339e',navy='#0f172c';
+ g.save();
+ g.translate(turn*face*7,-34.5+up*2);
+ g.rotate(-.061+.027*turn);
+ g.scale(.072*(.82+.18*face*face),.084*(1-.09*up));
+ g.translate(-470,-89);
+ const cut='M13 8H254L279 29L301 16H936L912 128L876 168H288L262 151L243 170H32L13 147Z';
+ ink(cut,navy,36,navy);
+ ink(cut,null,20,ice);
+ ink(cut,navy);
+ // Cassette shell, two spools and the split-colour tape leader.
+ ink('M30 26H204L228 49H30ZM43 145H77L71 151H43Z',mint);
+ ink('M204 26H247L270 49H227ZM77 145H113L107 151H71Z',pink);
+ ink('M65 65H235Q245 65 245 75V123Q245 134 235 134H65Q55 134 55 123V75Q55 65 65 65Z',null,7,ice);
+ ink('M71 99a26 26 0 1 0 52 0a26 26 0 1 0-52 0',mint);
+ ink('M178 99a26 26 0 1 0 52 0a26 26 0 1 0-52 0',pink);
+ ink('M85 99a12 12 0 1 0 24 0a12 12 0 1 0-24 0M192 99a12 12 0 1 0 24 0a12 12 0 1 0-24 0',navy);
+ ink('M132 106L144 93H168V106Z',ice);
+ // Repeat P and E in both halves of the italic wordmark.
+ const pe='M500 35H534C575 35 564 103 526 103H514L508 148H486ZM573 35H630L627 55H592L589 82H610L607 102H586L583 128H617L615 148H559Z';
+ ink('M347 71H325C329 49 308 49 309 65C310 79 343 88 342 117C341 157 270 167 281 113H303C299 138 323 132 320 116C318 103 287 94 287 67C287 27 357 17 347 71ZM362 35H385L373 128H408L405 148H348ZM423 63C428 25 491 22 487 64L480 119C476 158 411 162 416 119Z',ice);
+ ink('M445 65C447 51 466 50 464 65L457 118C455 132 437 133 438 118Z',navy);
+ ink('M632 55L635 35H699L696 55H676L664 148H641L653 55ZM687 148L728 35H752L762 148H739L738 130H716L710 148Z',pink);
+ ink('M722 111L736 63L737 111Z',navy);
+ for(const color of [ice,pink]){
+  ink(pe,color);
+  ink('M520 55H526C544 55 538 84 525 84H517Z',navy);
+  g.translate(283,0);
+ }
+ g.restore();
+}
 function helmet(id,kit,turn,face,up){
  const light=id==='tide'||id==='ember';
  const shell=light?[snow,'#adb9d2','#ffffff']:id==='volt'?kit.pants:['#2e3458','#171d34','#595787'];
  const [gold,ruby,lemon]=kit.lens;
- // Earpiece, shell, turned helmet vents, strap and wrap-around mirror.
+ // Earpiece, shell, helmet decal, strap and wrap-around mirror.
  ink('M-42 -10 Q-44 -41 -4 -43 Q44 -40 46 -1 L41 34 Q33 53 13 54 L-17 49 Q-43 39 -42 -10Z','#20243d',6);
  ink('M-25 13 L25 12 L39 27 L29 46 L18 51 L-10 33 L13 40Z','#434768');
  ink('M-49 4 C-56 -33 -30 -54 0 -54 Q40 -55 48 -20 L50 -5 L32 7 L-29 17 Q-49 14 -49 4Z',shell[0],6);
  ink('M-45 3 Q-45 -34 -19 -42 Q-34 -21 -25 -13 L-13 -21 L-21 -5 L43 -16 L39 2 L-34 13Z',shell[1]);
  ink('M-26 -34 Q-6 -55 25 -37 L9 -38 L16 -31 L1 -34Z',shell[2]);
- g.save();
- g.translate(turn*15,up*18);
- ink('M-18 -35 L-13 -25 M-7 -37 L-2 -27',null,4,outline);
- g.restore();
+ helmetSticker(turn,face,up);
  ink('M-48 -6 Q-25 -1 46 -13 L45 2 Q12 11 -46 9Z',kit.shell[1],5);
  ink('M-43 1 L29 -2',null,3,kit.shell[2]);
  // Move around the shell as the rider turns away. The lens disappears at the back.

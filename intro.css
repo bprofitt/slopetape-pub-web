@@ -10,36 +10,59 @@ dialog.watchIntro[open] {
 dialog.watchIntro::backdrop {background:transparent}
 dialog.watchIntro canvas {position:absolute;inset:0;display:block;width:100%;height:100%;max-height:none;border:0}
 .watchIntro .introHead {
-  position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;
-  padding:max(env(safe-area-inset-top),var(--pad)) var(--pad) 36px;
-  background:linear-gradient(#050822ad,transparent);
+  position:absolute;inset:0 0 auto;display:flex;align-items:flex-start;justify-content:space-between;
+  padding:max(env(safe-area-inset-top),var(--pad)) max(env(safe-area-inset-right),var(--pad)) 2.8vh max(env(safe-area-inset-left),var(--pad));
+  background:linear-gradient(#05082270,transparent)
 }
-.watchIntro .introHead img {width:min(27vw,178px);height:auto;max-height:60px;object-fit:contain}
-.watchIntro .introHead div {display:flex;gap:6px}
+.watchIntro .introHead img {
+  width:min(27vw,178px);height:auto;max-height:56px;object-fit:contain;
+  filter:drop-shadow(0 2px 2px #03092166)
+}
+.watchIntro .introHead div {display:flex;gap:7px;transform:rotate(-2deg)}
 .watchIntro .introHead button {
-  min-height:44px;min-width:0;padding:0 clamp(9px,1.3vw,21px);margin:0;
-  background:#080f27c9;color:#fff;border:1px solid #eef5ff70;border-radius:40px;
-  font:inherit;font-size:clamp(13px,1.3vw,16px);text-transform:none;cursor:pointer
+  min-height:44px;min-width:0;padding:0 clamp(12px,1.8vw,25px);margin:0;
+  background:#080d22;color:#fff9eb;border:0;border-radius:0;
+  clip-path:polygon(9% 0,100% 0,91% 100%,0 100%);
+  font:italic 700 clamp(16px,1.6vw,22px)/1 Barlow,"Barlow Condensed",sans-serif;
+  letter-spacing:.03em;text-transform:uppercase;cursor:pointer
 }
-.watchIntro .introHead button:hover {background:#fff;color:#080e28}
-.watchIntro .introHead button:focus-visible {outline:3px solid #51ffe0;outline-offset:3px}
+.watchIntro button.introSkip {background:#fff9eb;color:#080d22}
+.watchIntro .introHead button:hover,.watchIntro .introHead button:focus-visible {background:#38ffdf;color:#050617}
+.watchIntro .introHead button:focus-visible {outline:2px solid #101023;outline-offset:-5px}
 .watchIntro .introTitle {
-  position:absolute;inset:auto 0 0;padding:6vh var(--pad) max(env(safe-area-inset-bottom),var(--pad));
-  text-align:left;text-transform:uppercase;background:linear-gradient(transparent,#030a21de);
+  position:absolute;bottom:max(env(safe-area-inset-bottom),6%);left:max(env(safe-area-inset-left),var(--pad));
+  isolation:isolate;width:max-content;text-align:left;text-transform:uppercase;
+  transform-origin:left bottom;transform:translateX(var(--offset,0%)) rotate(-4deg);pointer-events:none
 }
-.watchIntro .introTitle span {letter-spacing:.15em;font-size:clamp(11px,1.16vw,16px);text-shadow:0 1px 5px #030721}
-.watchIntro .introTitle span::before {
-  content:"";display:inline-block;width:2em;height:3px;margin:0 .7em .25em 0;
-  background:linear-gradient(115deg,currentColor 0 56%,transparent 56% 65%,currentColor 65% 82%,transparent 82% 90%,currentColor 90%)
+.watchIntro .introTitle span {
+  position:relative;display:table;z-index:2;margin:0 0 -.3em .85em;
+  padding:.42em 1.65em .42em 1.15em;color:#070b1f;background:var(--tone);
+  letter-spacing:.12em;font-size:clamp(11px,min(1.3vw,2.1vh),17px);line-height:1;
+  clip-path:polygon(6% 0,100% 0,91% 100%,0 100%);
 }
 .watchIntro .introTitle strong {
-  display:block;font:italic 700 clamp(28px,min(5vw,7.3vh),78px)/1.07 Barlow,"Barlow Condensed",sans-serif;
-  color:#fff;text-shadow:0 2px 6px #0509214d
+  position:relative;display:block;padding:.12em .92em .19em .36em;
+  font:italic 700 clamp(30px,min(6.6vw,10vh),108px)/.98 Barlow,"Barlow Condensed",sans-serif;
+  letter-spacing:-.02em;color:#fff9eb;background:#080b1c;
+  text-shadow:-.026em .028em #fb2877;
+  clip-path:polygon(3% 3%,100% 0,95% 48%,98% 45%,91% 98%,0 100%)
 }
-.watchIntro .introTime {position:absolute;inset:auto 0 0;height:4px;background:#1bf3d4;transform:scaleX(0);transform-origin:left}
+.watchIntro .introTitle::before,.watchIntro .introTitle::after {
+  content:"";position:absolute;inset:34% -4% -4% -2%;z-index:-1;background:var(--tone);
+  clip-path:polygon(8% 0,99% 18%,92% 38%,96% 39%,82% 86%,0 100%)
+}
+.watchIntro .introTitle::after {
+  z-index:1;inset:auto -1% 7% auto;height:29%;width:min(11%,2.3em);background:#fff9eb;
+  clip-path:polygon(28% 0,50% 0,18% 100%,0 100%,28% 0,79% 0,40% 100%,23% 100%,54% 0)
+}
+.watchIntro .introTime {position:absolute;inset:auto 0 0;height:5px;background:#1bf3d4;transform:scaleX(0);transform-origin:left}
 .watchIntro p {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media (max-aspect-ratio:4/5) {
+  .watchIntro .introTitle strong {font-size:clamp(26px,8.1vw,64px)}
+  .watchIntro .introTitle span {font-size:clamp(11px,2.75vw,16px)}
+}
 @media (max-height:480px) {
-  .watchIntro .introHead,.watchIntro .introTitle {padding:8px 14px}
+  .watchIntro .introHead {padding-top:max(env(safe-area-inset-top),8px)}
   .watchIntro .introHead img {width:118px}
-  .watchIntro .introTitle strong {font-size:23px}
+  .watchIntro .introTitle strong {font-size:clamp(23px,7.8vh,38px)}
 }

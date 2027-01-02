@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-import {colors, duration, paintScene} from './intro-scene.js?v=2';
+import {colors, duration, paintScene} from './intro-scene.js?v=3';
 
 let active=false;
 
@@ -24,6 +24,7 @@ export async function playIntro({ski=false,id='tide',logo='assets/slopetape-logo
  find('img').src=logo;
  const canvas=find('canvas'),c=canvas.getContext('2d',{alpha:false});
  const title=find('.introTitle'),bar=find('.introTime'),pause=find('.introPause');
+ const cues=[0,2.32,3.51,4.64,6.03];
  const captions=[
   ['SlopeTape  /  Setup','Two boots. One rider.'],
   ['01  /  Boot',ski?'Left ski':'Front foot'],
@@ -51,12 +52,18 @@ export async function playIntro({ski=false,id='tide',logo='assets/slopetape-logo
      c.setTransform(width/w,0,0,height/h,0,0);
     }
     paintScene(c,w,h,seconds,ski,id);
-    const next=seconds<2.32?0:seconds<3.51?1:seconds<4.64?2:seconds<6.12?3:4;
+    let next=0;
+    while(next+1<cues.length&&seconds>=cues[next+1])next++;
+    // Slide in, overshoot, settle. The photographic cut and its caption
+    // both use elapsed scene time so pause and resume freeze the lettering.
+    const slide=Math.min(1,(seconds-cues[next])/.29);
+    const offset=-116*(1-slide)**3+7*Math.sin(slide*Math.PI);
+    title.style.setProperty('--offset',offset+'%');
     if(stage!==next){
      stage=next;
      title.firstElementChild.textContent=captions[stage][0];
      title.lastElementChild.textContent=captions[stage][1];
-     title.style.color=colors[stage-1]||'#91fff0';
+     title.style.setProperty('--tone',colors[stage-1]||'#24f7d8');
     }
     bar.style.transform='scaleX('+seconds/duration+')';
     if(seconds>duration-.37){
@@ -73,7 +80,7 @@ export async function playIntro({ski=false,id='tide',logo='assets/slopetape-logo
      seconds=Math.min(duration,seconds+dt/1000);
      slowFrames=dt>55?slowFrames+1:0;
      if(slowFrames>=3){
-      budget=Math.max(320000,Math.min(budget,canvas.width*canvas.height)*.5);
+      budget=Math.max(720000,Math.min(budget,canvas.width*canvas.height)*.5);
       slowFrames=0;
      }
     }

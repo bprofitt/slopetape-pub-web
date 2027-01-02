@@ -17,12 +17,12 @@
   <link rel="stylesheet" href="gear.css?v=1">
   <link rel="stylesheet" href="run-breakdown.css?v=1">
   <link rel="stylesheet" href="review-tools.css?v=2">
-  <link rel="stylesheet" href="intro.css?v=2">
+  <link rel="stylesheet" href="intro.css?v=3">
   <link rel="stylesheet" href="recorder-tour.css?v=1">
   <link rel="stylesheet" href="mountain/meter.css?v=1">
   <script defer src="turns.js"></script>
   <script defer src="mountain/meter.js?v=2"></script>
-  <script type="module" src="explore.js?v=intro2"></script>
+  <script type="module" src="explore.js?v=intro3"></script>
   <script defer src="assets/ride-examples.js?v=1"></script>
   <script type="module" src="review-tools.js?v=2"></script>
   <script type="module" src="mount-demo.js?v=1"></script>
@@ -58,7 +58,7 @@
       </div>
     </section>
     <section id="explore" aria-label="Interactive SlopeTape web app preview">
-      <span class="sr" id="day-stats"></span><span class="sr" id="peer-sync"></span><span class="sr" id="gear"></span><span class="sr" id="ghost"></span>
+      <span class="sr" id="heatmap"></span><span class="sr" id="day-stats"></span><span class="sr" id="peer-sync"></span><span class="sr" id="gear"></span><span class="sr" id="ghost"></span>
       <div class="shell" id="workbench">
         <h2 class="sr">Explore the SlopeTape web app</h2>
         <noscript>Turn on JavaScript to try the interactive preview. You can also <a href="examples.html">read the ride examples</a>.</noscript>
@@ -159,7 +159,7 @@
         <article>
           <p class="eyebrow">Friends · Peer Sync</p>
           <h2>What can your friends see?</h2>
-          <p>Pair with friends and exchange data peer to peer. Choose what to share. Try <a href="#ghost">racing a friend’s ghost</a> or see where the group rode on a heatmap.</p>
+          <p>Pair with friends and exchange data peer to peer. Choose what to share. Try <a href="#ghost">racing a friend’s ghost</a> or <a href="#heatmap">find the busiest lines on the piste heatmap</a>.</p>
           <a href="#peer-sync">Try a simulated exchange <span aria-hidden="true">↑</span></a>
         </article>
       </div>
@@ -266,6 +266,10 @@
             <p>Choose <strong>Play intro</strong> in <a href="#watches">Watch recorder</a>. See how the two boot watches and optional chest watch fit, then try the replay.</p>
             <p>In the web app, open <strong>Sessions</strong>. On Android and iOS, find <strong>Sutten in 3D</strong> in the <strong>Mountain Replay</strong> card on <strong>Today</strong>. On Linux, open <strong>Today</strong> or <strong>Sessions</strong>. Choose <strong>Play intro</strong> or go straight to <strong>Explore demo</strong>. The three simulated runs for each sport stay separate from your own rides.</p>
             <p>If the web app still shows an older demo, open it online and choose <strong>Sessions → Check for updates</strong>. Choose <strong>Update ready · Reload</strong> when the download finishes.</p>
+          </details>
+          <details><summary>Where did other riders slow down or stop?</summary>
+            <p>Open the <a href="#heatmap">Spitzingsee heatmap</a> and pick Sutten or Stümpfling. Switch from <strong>Traffic</strong> to <strong>Speed</strong> or <strong>Stops</strong>. Turn on <strong>Overlay my run</strong> to trace a sample line through the map. The pistes and terrain are real. All activity on this map is simulated.</p>
+            <p>Choose <strong>Heatmap</strong> during the Sutten demo in any app. In the web app, choose <strong>Heatmap → Spitzingsee demo</strong> to return from your own maps. In the native apps, you can also open <strong>Pistes → Spitzingsee demo</strong>.</p>
           </details>
           <details><summary>Which parts of this demo are real?</summary><p>The front-boot rotation and GPS for snowboard turns 53–55 come from a ride at Spitzingsee. The rear boot is simulated. The longer runs use real terrain with simulated motion. The gear comparisons, friends, VS results and heatmaps use sample data. The Ride review exercises use separate simulated recordings. <a href="#credits">Check the data sources</a>.</p></details>
           <details><summary>Can I tell whether I carved or skidded?</summary><p>Compare the direction your boot turns with your GPS track. A widening gap can suggest a skid. GPS spacing and the way you move inside the boot can also affect the result. The sensors can’t measure grip directly. <a href="examples.html#catch">Explore an edge change</a> or <a href="examples.html#technique">see why Technique lab can withhold a suggestion</a>.</p></details>

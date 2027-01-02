@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
-import {figure} from './intro-figure.js?v=2';
+import {figure} from './intro-figure.js?v=3';
 
 const {sin,cos,PI}=Math, tau=2*PI;
-export const duration=7.6;
+export const duration=8.24;
 export const colors=['#27ffdf','#ff489a','#ffc343'];
 const impact=[3.17,4.14,5.51];
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -12,27 +12,36 @@ function ease(t,a,b){
  const s=span(t,a,b);
  return s*s*(3-2*s);
 }
-function lens(w,h,t){
+function lens(w,h,t,ski,close,bend){
  // Camera moves around the same rig throughout. Coordinates are in metres,
  // +Z upwards. Distance controls perspective independently of field of view.
  const pan=ease(t,0,2.52),low=ease(t,2.1,2.98),across=ease(t,3.22,3.94);
- const rise=ease(t,4.23,5.25),back=ease(t,5.76,6.65),rush=ease(t,6.92,duration);
- const angle=.92-1.31*pan+.64*across-.48*rise+.56*back-.46*rush;
- const pitch=.48-.4*pan+.09*low-.22*rise+.26*back-.13*rush;
+ const rise=ease(t,4.23,5.25),back=ease(t,5.76,6.65),rush=ease(t,7.57,duration);
+ const angle=mix(.92-1.31*pan+.64*across-.48*rise+.56*back-.46*rush,
+    (ski?0:-.82)+.23*(t-6.49),close);
+ const pitch=mix(.48-.4*pan+.09*low-.22*rise+.26*back-.13*rush,.055,close);
  // Pull back from a macro view of the case to reveal the three planes.
  const reveal=ease(t,.06,.94);
- const target=blend(orbit(2,t),[.22*low-.445*across+.285*rise-.06*back,.0,
+ const wide=blend(orbit(2,t),[.22*low-.445*across+.285*rise-.06*back,.0,
   .8-.49*low+.81*rise-.33*back+.35*rush],reveal);
+ // Push in on the helmet after the last watch locks.
+ const head=ski?[0,-.273-.0403*bend,1.383-.1053*bend]:[.17,-.029,1.444-.08775*bend];
+ const target=blend(wide,head,close);
  const width=3.42-.64*pan-1.56*low-.16*rise+1.39*back;
  const height=3.2-.63*pan-1.67*low+.24*rise+1.23*back;
- const unit=Math.min(w/width,h/height)*(1+3.1*rush)*mix(3.12,1,reveal);
+ // Give portrait phones a tighter shot of the boots, while retaining
+ // clearance above the helmet and below the board on the wide shot.
+ const portrait=1-ease(w/h,.51,1.08);
+ const tighter=1+portrait*(.13+.34*low-.35*rise+.1*back);
+ const unit=mix(Math.min(tighter*w/width,h/height)*(1+3.1*rush)*mix(3.12,1,reveal),
+    Math.min(w/.45,h/.5)*(1+.12*(t-6.5)),close);
  const dist=4.8-.86*pan-1.04*low+back-1.28*rush;
  const ca=cos(angle),sa=sin(angle),sp=sin(pitch),cp=cos(pitch);
  function proj([x,y,z]){
   x-=target[0];y-=target[1];z-=target[2];
   const along=x*sa+y*ca,depth=along*cp-z*sp;
   const k=unit*dist/Math.max(.15,dist+depth);
-  const p=[w*.5+k*(x*ca-y*sa),h*.49-k*(along*sp+z*cp)];
+  const p=[w*(.5+.05*close+.064*ease(w/h,.83,1.6)*(1-close))+k*(x*ca-y*sa),h*(.49+.036*close)-k*(along*sp+z*cp)];
   p.depth=depth;p.k=k;
   return p;
  }
@@ -338,7 +347,7 @@ function contrail(c,path,col,unit,fade,far){
   let end=begin+1;
   while(end<path.length-1&&(path[end].depth<=0)===front)end++;
   if(front!==far){
-   for(const [w,color,alpha] of [[.046,col,.11],[.018,'#163059',.24],[.011,col,.92],[.0035,'#fff',1]]){
+   for(const [w,color,alpha] of [[.046,col,.11],[.021,ink,.68],[.014,col,1],[.004,'#fff',1]]){
     c.globalAlpha=fade*alpha;
     c.fillStyle=color;c.beginPath();
     for(let i=begin;i<=end;i++){
@@ -357,12 +366,170 @@ function contrail(c,path,col,unit,fade,far){
  c.globalAlpha=1;
 }
 
+// The print layers are cut from the same clock as the camera. No independent
+// CSS animation can run past a pause, a hidden tab or the replay handoff.
+const ink='#070b1f', paper='#fff9e7', pink='#ff257a', mint='#24f7d8';
+function shape(c,col,points){
+ c.beginPath();
+ for(const [x,y] of points)c.lineTo(x,y);
+ c.closePath();
+ c.fillStyle=col;c.fill();
+}
+function star(c,x,y,r,color,rotation=0){
+ c.save();c.translate(x,y);c.rotate(rotation);
+ shape(c,color,[[0,-r],[.14*r,-.14*r],[r,0],[.14*r,.14*r],[0,r],[-.14*r,.14*r],[-r,0],[-.14*r,-.14*r]]);
+ c.restore();
+}
+let screenTone;
+function tone(c,x,y,w,h,opacity=1){
+ if(!screenTone){
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=14;
+  const g=tile.getContext('2d');
+  for(const a of [3.5,10.5])oval(g,a,a,2.7,2.7,ink);
+  screenTone=tile;
+ }
+ c.save();
+ c.globalAlpha*=opacity;
+ c.fillStyle=c.createPattern(screenTone,'repeat');
+ c.fillRect(x,y,w,h);
+ c.restore();
+}
+function slashes(c,w,h,t,accent,level){
+ // A hand-cut diagonal frame. Keep the centre clear for the orbit paths.
+ c.save();
+ c.translate(w*.5,h*.5);
+ const u=Math.min(w,h),dx=u*.056*sin(t*3);
+ for(let side=0;side<2;side++){
+  const color=side?accent:pink;
+  const a=-w*.5,b=h*.5;
+  c.save();
+  c.translate(-u*.26*(1-level),u*.12*(1-level));
+  shape(c,ink,[[a,b],[a,b-h*.73+dx],[a+w*.073,b-h*.51+dx],[a+w*.036,b-h*.56+dx],[a+w*.096,b-h*.33],[a+w*.47,b]]);
+  shape(c,color,[[a,b],[a,b-h*.56+dx],[a+w*.078,b-h*.31],[a+w*.052,b-h*.34],[a+w*.33,b]]);
+  c.save();c.clip();tone(c,a,b-h,w,h,.51);c.restore();
+  shape(c,paper,[[a,b-h*.41+dx],[a+w*.12,b-h*.177],[a,b-h*.332+dx]]);
+  shape(c,ink,[[a,b-h*.13],[a+w*.23,b-h*.085],[a+w*.53,b],[a,b]]);
+  for(let i=0;i<5;i++){
+   const k=(i+.45)*.045, x=a+k*w;
+   facet(c,[x,b],[x+w*.02,b],[x-w*.033,b-h*(.085-k*.28)],i===0?paper:color);
+  }
+  c.restore();
+  c.scale(-1,-1);
+ }
+ c.restore();
+}
+function poster(c,w,h,t,close,beat){
+ const u=Math.min(w,h),opening=1-ease(t,.25,.96);
+ const rise=ease(t,.45,1.08)*(1-ease(t,2.11,2.59));
+ const outro=ease(t,6.8,7.19);
+ const amount=Math.max(opening,rise,beat,close,outro);
+ const color=t<2.32?mint:t<3.51?colors[0]:t<4.64?pink:t<5.85?colors[2]:mint;
+ c.save();
+ c.fillStyle=ink;c.globalAlpha=.12+.34*amount;c.fillRect(0,0,w,h);
+ // An offset sun, screened ink and a broken ring of registration marks.
+ const x=w*(.59+.049*cos(1.7*t)),y=h*(.41+.04*sin(t*2.7));
+ const size=u*(.318+.18*opening+.082*beat+.17*close+.05*rise);
+ c.globalAlpha=.25+.7*amount;
+ c.save();
+ oval(c,x,y,size,size,t<2.32||t>=5.85?pink:color);
+ c.clip();
+ tone(c,x-size,y-size,size*2,size*2,.24);
+ for(let i=0;i<8;i++){
+  const v=i/8;
+  c.fillStyle=ink;
+  c.fillRect(x-size,y+size*(.32+.09*i),size*2,size*(.014+.066*v));
+ }
+ c.restore();
+ c.save();c.translate(x,y);c.rotate(t*.57);
+ for(let k=0;k<34;k++){
+  if(k%17<5||k%17>12)continue;
+  const a=k*tau/34;
+  const l=size+(k%4?u*.027:u*.046);
+  line(c,[(size+u*.012)*cos(a),(size+u*.012)*sin(a)],[l*cos(a),l*sin(a)],paper,Math.max(1.4,u*.005));
+ }
+ c.restore();
+ // Split the alpine backdrop with two broken diagonal strips in the team colours.
+ c.save();
+ c.translate(w*.5,h*.57);c.transform(1,-.2,0,1,0,0);
+ const move=u*(.04*sin(t*2.7)+.09*(1-amount));
+ const edge=w*(.48+.08*amount);
+ for(let i=0;i<2;i++){
+  c.save(); c.translate(-edge,move);
+  shape(c,ink,[[0,-u*.115],[.92*edge,-u*.052],[.31*edge,u*.005],[.51*edge,u*.055],[0,u*.142]]);
+  shape(c,i?pink:color,[[0,-u*.073],[edge*.7,-u*.05],[.45*edge,-u*.011],[edge*.58,0],[0,u*.055]]);
+  facet(c,[0,u*.073],[edge*.452,u*.03],[0,u*.101],paper);
+  c.restore();c.scale(-1,-1);
+ }
+ c.restore();
+ c.globalAlpha=.71+.29*amount;
+ slashes(c,w,h,t,color,amount);
+ c.restore();
+}
+// Graphic contact accents radiate out from the actual projected watch, so the
+// burst stays on the boot even when the aspect ratio changes mid-animation.
+function impactPrint(c,point,r,i,age){
+ const v=span(age,-.098,.39);
+ if(!v||v===1)return;
+ c.save();c.translate(...point);
+ const force=ease(v,0,.24)*(1-ease(v,.38,1));
+ const scale=r*(3.25+3*v);
+ c.rotate((i===1?-1:1)*(.18+v*.32));
+ c.globalAlpha=force;
+ for(const [k,col] of [[1.14,ink],[1,colors[i]],[.76,paper]]){
+  const points=[];
+  for(let n=0;n<26;n++){
+   const a=tau*n/26;
+   const d=scale*k*(n%2?.32:.54+.56*sin(n*14+i)**2);
+   points.push([d*cos(a),d*sin(a)]);
+  }
+  shape(c,col,points);
+ }
+ for(let n=0;n<9;n++){
+  const a=tau*n/9+.31;
+  const d=scale*(1.12+.44*sin(17*n)**2);
+  star(c,d*cos(a),d*sin(a),r*(.2+.49*sin(n*16)**2),n%3===0?colors[i]:paper,a);
+ }
+ c.restore();
+}
+function velocity(c,w,h,t,amount,accent){
+ if(!amount)return;
+ c.save();
+ c.translate(w*.5,h*.48);
+ const radius=Math.hypot(w,h);
+ c.globalAlpha=amount;
+ for(let j=0;j<68;j++){
+  const a=(j+.2*sin(j*77))*tau/68;
+  const d=(.48+.39*sin(j*64+t*2)**2)*(Math.abs(cos(a))*w+Math.abs(sin(a))*h)*.59;
+  const dx=cos(a),dy=sin(a),thickness=(j%5===0?.009:.002)*radius;
+  facet(c,[d*dx,d*dy],[radius*dx-dy*thickness,radius*dy+dx*thickness],[radius*dx+dy*thickness,radius*dy-dx*thickness],j%4===0?accent:j%3===0?ink:paper);
+ }
+ c.restore();
+}
+function splice(c,w,h,phase,col){
+ if(phase<=0||phase>=1)return;
+ c.save();
+ const width=w+h*.61;
+ c.translate(-width*.73+phase*width*2.37,0);
+ c.transform(1,0,-.61,1,0,0);
+ for(const [x,a,color] of [[-.43,.016,paper],[-.39,.51,ink],[-.23,.33,col],[-.22,.034,paper],[.143,.029,col],[.192,.009,paper]]){
+  c.fillStyle=color;
+  c.fillRect(x*width,0,a*width,h);
+ }
+ tone(c,-.086*width,0,.196*width,h,.42);
+ c.restore();
+}
+
 export function paintScene(c,w,h,t,ski=false,id='tide'){
  c.save();c.lineJoin='round';c.lineCap='round';
- const cam=lens(w,h,t),{proj,unit}=cam;
- alpine(c,w,h,t,cam,ski);
+ const close=ease(t,5.87,6.12)*(1-ease(t,6.87,7.13));
+ const beat=impact.reduce((s,n)=>s+ease(t,n-.21,n)*(1-ease(t,n+.06,n+.43)),0);
  const reaction=impact.reduce((s,n)=>s+(t<n?0:.46*sin((t-n)*12)*Math.exp(-5*(t-n))),0);
- const rider=figure(c,cam,ski,.27+.1*sin(t*3)+reaction+.55*ease(t,6.43,7.23),id);
+ const bend=.27+.1*sin(t*3)+reaction+.55*ease(t,7.18,7.91);
+ const cam=lens(w,h,t,ski,close,bend),{proj,unit}=cam;
+ alpine(c,w,h,t,cam,ski);
+ poster(c,w,h,t,close,beat);
+ const rider=figure(c,cam,ski,bend,id);
  const paths=rider.mounts.map((mount,i)=>{
   const t0=Math.min(t,impact[i]);
   return Array.from({length:42},(_,j)=>proj(flight(i,t0-j*.021,mount)));
@@ -376,6 +543,7 @@ export function paintScene(c,w,h,t,ski=false,id='tide'){
   paths.forEach(([p],i)=>{
    const age=t-impact[i],size=mix(.133,.051,ease(age,-.43,0)),r=p.k*size;
    if((age<0&&p.depth>0)!==far)return;
+   impactPrint(c,p,r,i,age);
    if(age>=0){
     // Strap closes across the cuff, or across the chest harness.
     const span=r*(i===2?4.1:1.9)*ease(age,0,.14);
@@ -401,14 +569,18 @@ export function paintScene(c,w,h,t,ski=false,id='tide'){
  const vignette=c.createRadialGradient(w/2,h/2,.27*Math.min(w,h),w/2,h/2,.57*Math.hypot(w,h));
  vignette.addColorStop(0,'#07092100');vignette.addColorStop(1,'#040820aa');
  c.fillStyle=vignette;c.fillRect(0,0,w,h);
- const zoom=ease(t,6.93,7.45);
- if(zoom){
-  c.globalAlpha=zoom;
-  for(let i=0;i<66;i++){
-   const a=i*tau/66,r=Math.hypot(w,h),d=(.13+.28*sin(i*4+t*6)**2)*r;
-   line(c,[w/2+d*cos(a),h/2+d*sin(a)],[w/2+r*cos(a),h/2+r*sin(a)],i%2?'#79f8ff9a':'#fee8c369',1+i%4);
-  }
-  halo(c,w/2,h/2,Math.hypot(w,h)*zoom,'#adfffe');
+ const zoom=ease(t,7.5,8.05);
+ velocity(c,w,h,t,Math.max(beat*.96,zoom,.32*close),t<4.64?mint:pink);
+ if(close){
+  const u=Math.min(w,h),p=ease(t,6.13,6.78);
+  const x=w*.55+u*(-.22+p*.46),y=h*.526+u*(.018-.049*p);
+  const r=u*.081*sin(PI*p);
+  star(c,x,y,r,paper,-.15);
+  halo(c,x,y,r*1.72+.1,'#fffae76a');
  }
+ // The cut crosses the close-up twice. Keep the shot still enough to read.
+ splice(c,w,h,span(t,5.84,6.17),pink);
+ splice(c,w,h,span(t,6.82,7.17),mint);
+ splice(c,w,h,span(t,7.66,8.245),mint);
  c.restore();
 }

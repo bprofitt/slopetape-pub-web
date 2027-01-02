@@ -22,6 +22,41 @@ function ink(d,fill,weight=0,stroke=outline){
  if(fill){g.fillStyle=fill;g.fill(path)}
  if(weight){g.lineWidth=weight;g.strokeStyle=stroke;g.stroke(path)}
 }
+// The cassette and SlopeTape lettering share one die-cut backing. The paths
+// follow the dark brand lockup, so even the offline first frame needs no font.
+// Draw in helmet space. Keep the rear decal readable as the camera orbits.
+function helmetSticker(turn,face,up){
+ const ice='#f5fbff',mint='#00d6c1',pink='#ff339e',navy='#0f172c';
+ g.save();
+ g.translate(turn*face*7,-34.5+up*2);
+ g.rotate(-.061+.027*turn);
+ g.scale(.072*(.82+.18*face*face),.084*(1-.09*up));
+ g.translate(-470,-89);
+ const cut='M13 8H254L279 29L301 16H936L912 128L876 168H288L262 151L243 170H32L13 147Z';
+ ink(cut,navy,36,navy);
+ ink(cut,null,20,ice);
+ ink(cut,navy);
+ // Cassette shell, two spools and the split-colour tape leader.
+ ink('M30 26H204L228 49H30ZM43 145H77L71 151H43Z',mint);
+ ink('M204 26H247L270 49H227ZM77 145H113L107 151H71Z',pink);
+ ink('M65 65H235Q245 65 245 75V123Q245 134 235 134H65Q55 134 55 123V75Q55 65 65 65Z',null,7,ice);
+ ink('M71 99a26 26 0 1 0 52 0a26 26 0 1 0-52 0',mint);
+ ink('M178 99a26 26 0 1 0 52 0a26 26 0 1 0-52 0',pink);
+ ink('M85 99a12 12 0 1 0 24 0a12 12 0 1 0-24 0M192 99a12 12 0 1 0 24 0a12 12 0 1 0-24 0',navy);
+ ink('M132 106L144 93H168V106Z',ice);
+ // Repeat P and E in both halves of the italic wordmark.
+ const pe='M500 35H534C575 35 564 103 526 103H514L508 148H486ZM573 35H630L627 55H592L589 82H610L607 102H586L583 128H617L615 148H559Z';
+ ink('M347 71H325C329 49 308 49 309 65C310 79 343 88 342 117C341 157 270 167 281 113H303C299 138 323 132 320 116C318 103 287 94 287 67C287 27 357 17 347 71ZM362 35H385L373 128H408L405 148H348ZM423 63C428 25 491 22 487 64L480 119C476 158 411 162 416 119Z',ice);
+ ink('M445 65C447 51 466 50 464 65L457 118C455 132 437 133 438 118Z',navy);
+ ink('M632 55L635 35H699L696 55H676L664 148H641L653 55ZM687 148L728 35H752L762 148H739L738 130H716L710 148Z',pink);
+ ink('M722 111L736 63L737 111Z',navy);
+ for(const color of [ice,pink]){
+  ink(pe,color);
+  ink('M520 55H526C544 55 538 84 525 84H517Z',navy);
+  g.translate(283,0);
+ }
+ g.restore();
+}
 // SPDX-License-Identifier: MPL-2.0
 // Close-up materials in the replay illustrator's 100-unit joint frames.
 // Lighting follows the local panel, with a warm rim from the sun on the right.
@@ -48,10 +83,7 @@ function helmet(id,kit,turn,face,up){
  ink('M-47 -7Q-44 -41 -5 -52Q-33 -40 -22 -21L-10 -25Q-22 -13 26 -20L-37 3Z',shell[1]);
  ink('M-28 -39Q2 -62 35 -35Q6 -50 -28 -39Z',shell[2]);
  ink('M12 -51Q40 -46 46 -20',null,2,'#fff6d2');
- g.save();g.translate(turn*12,up*12);
- ink('M-18 -35L-15 -28M-10 -36L-7 -29M-2 -37L1 -30',null,3);
- ink('M-17 -34L-15 -30M-9 -35L-7 -31M-1 -36L1 -32',null,.72,'#b5cdde');
- g.restore();
+ helmetSticker(turn,face,up);
  ink('M-48 -8Q-15 -8 48 -13L45 4Q-4 13 -46 10Z',kit.shell[1],3);
  ink('M-45 0L42 -5',null,3,kit.shell[2]);
  if(face>-.48){

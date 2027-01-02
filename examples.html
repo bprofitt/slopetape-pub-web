@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="gear.css?v=1">
   <link rel="stylesheet" href="run-breakdown.css?v=1">
   <link rel="stylesheet" href="review-tools.css?v=2">
-  <link rel="stylesheet" href="intro.css?v=2">
+  <link rel="stylesheet" href="intro.css?v=3">
   <link rel="stylesheet" href="recorder-tour.css?v=1">
   <script defer src="assets/field-motion.js"></script>
   <script defer src="turns.js"></script>
@@ -27,13 +27,13 @@
   <script defer src="app.js?v=crew1"></script>
   <script defer src="assets/ride-examples.js?v=1"></script>
   <script defer src="debrief.js?v=lab1"></script>
-  <script defer src="mountain/switch.js?v=runs1"></script>
+  <script defer src="mountain/switch.js?v=decal1"></script>
   <script type="module" src="gear.js?v=1"></script>
   <script type="module" src="run-breakdown.js?v=1"></script>
   <script type="module" src="review-tools.js?v=2"></script>
   <script type="module" src="mount-demo.js?v=1"></script>
   <script defer src="recorder-tour.js?v=1"></script>
-  <script type="module" src="examples-intro.js?v=2"></script>
+  <script type="module" src="examples-intro.js?v=3"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -134,7 +134,7 @@
             </div>
             <p id="provenance" aria-live="polite">Spitzingsee · Simulated snowboard run</p>
           </div>
-          <iframe id="player" src="mountain/run.html?v=runs1" title="3D Mountain Replay · Simulated snowboard descent on Sutten" allowfullscreen></iframe>
+          <iframe id="player" src="mountain/run.html?v=decal1" title="3D Mountain Replay · Simulated snowboard descent on Sutten" allowfullscreen></iframe>
         </div>
         <div class="deck-guide"><p id="guide">Press Play to follow the rider. The plane tips with the board. The trail marks the path and the ribbon shows how the tilt changed. Teal shows heel, pink shows toe and white shows the transition. Drag to rotate or pinch to zoom.</p>
           <a href="#demo">Compare these turns</a></div>
@@ -707,7 +707,8 @@
             <p>Agree on a start and finish, then share just that section as a ghost. Check the recipients before you confirm. A ghost includes timing and a relative route shape that could identify the piste. Pick the same sport and match the section in VS. Use <b>Elapsed time</b> to see where a gap opens or <b>Route %</b> to compare progress along each line.</p>
           </details>
           <h3 id="heatmap">Where did other riders go?</h3>
-          <p>Build a rider heatmap from GPX files shared with permission, or open a map someone sent you. Gold lines brighten as more riders take the same route. Overlay your own track in cyan without changing the counts.</p>
+          <p><a href="./#heatmap">Open the Spitzingsee heatmap</a> and choose Sutten or Stümpfling. Gold lines show the busiest routes. Switch to <b>Speed</b> for relative speeds or <b>Stops</b> for pink clusters. Use <b>Overlay my run</b> to compare a sample line in teal.</p>
+          <p>Try <b>Heatmap</b> inside the Sutten demo on any device. The tracks and friend positions are simulated. For your own data, switch to <b>My maps</b> in Heatmap or Pistes and open a shared map or build one from GPX files shared with permission.</p>
           <details>
             <summary>Which tracks show up?</summary>
             <p>Group each rider’s tracks together. The app processes the files locally and shows only sections covered by at least three contributor groups. Remove home locations and private stretches before sharing. A bright line can include a lift or a walk. It tells you nothing about access or snow conditions.</p>
@@ -720,8 +721,8 @@
         </div>
         <figure>
           <div class="phone-pair">
-            <a href="screens/web-replay.png" aria-label="Enlarge the web replay screenshot"><img src="screens/web-replay.png" alt="Web app following a simulated snowboarder down North Bowl with playback and turn controls" width="393" height="852" loading="lazy"></a>
-            <a href="screens/web-heatmap.png" aria-label="Enlarge the rider heatmap screenshot"><img src="screens/web-heatmap.png" alt="Web app showing a network of shared tracks in gold, with brighter lines where more simulated riders crossed" width="393" height="852" loading="lazy"></a>
+            <a href="screens/web-replay.png?v=atlas" aria-label="Enlarge the web replay screenshot"><img src="screens/web-replay.png?v=atlas" alt="Web app following a simulated snowboarder down Sutten with playback and turn controls" width="393" height="852" loading="lazy"></a>
+            <a href="screens/web-heatmap.png?v=atlas" aria-label="Enlarge the rider heatmap screenshot"><img src="screens/web-heatmap.png?v=atlas" alt="Web app showing simulated traffic in gold over the shaded pistes at Spitzingsee" width="393" height="852" loading="lazy"></a>
           </div>
           <figcaption>Web app screenshots · Simulated run and rider heatmap. Select either screen to enlarge it.</figcaption>
         </figure>
