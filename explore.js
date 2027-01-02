@@ -155,12 +155,14 @@ function detail() {
       `<button aria-pressed="${state.selected===id}" data-session="${id}">
         <span><strong>${c.name}</strong><small>${c.sport} · ${id==='field'?'Recorded':'Simulated'}</small></span><b>${c.duration}</b>
       </button>`).join('')}</div>
-    <p class="note">Choose a ride to preview it. The private app also opens your own GPX and SlopeTape review files.</p>
+    <p id="exampleStats" class="note">Three recorded turns · 11.76 s</p>
+    <p class="note">The two simulations share one route. In the app, Sessions groups runs by day. Switch runs in Replay to compare distance, descent and speed.</p>
     ${action('Open in Replay','selected')}`;
   if(state.ride!=='field') return `
     ${ridePicker()}
     <h3>Sutten descent</h3>
     <dl class="stats">${stat('Elevation','altitude')+stat('Run total','runTotal')}</dl>
+    <p class="note" id="exampleStats"></p>
     <div class="caption">Terrain view</div>
     ${choices({follow:'Follow',whole:'Run',all:'Resort'},'follow','cam')}
     <p class="note">A simulated four-minute descent on mapped terrain at Spitzingsee. ${state.ride==='skis'?'The ski rhythm comes from the three recorded snowboard turns.':'The trail changes colour with each edge.'}</p>
@@ -311,6 +313,8 @@ function setupPlayer(opts) {
     graph(samples(t.values,t.start/seconds,t.duration/seconds),[teal,gold,pink][i],false,true)).join('');
   else {
     const heights=api.profile(),min=Math.min(...heights);
+    if($('exampleStats'))$('exampleStats').textContent='Simulated · 4:00 · '+(api.totalMetres()/1000).toFixed(2)+' km · '+
+      (api.totalMetres()*3.6/240).toFixed(1)+' km/h average · '+Math.round(heights[0]-heights.at(-1))+' m net drop';
     if($('runTotal'))$('runTotal').textContent=(api.totalMetres()/1000).toFixed(2)+' km';
     profile=graph(samples(heights.map(z=>z-min),0,1,Math.max(...heights)-min),teal,false,true);
   }
