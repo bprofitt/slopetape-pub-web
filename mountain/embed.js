@@ -29,14 +29,17 @@
       };
       const path = [];
       for(let t=0;t<peer;t+=.5) path.push(proj(offset(t)));
-      const position = offset(peer);
-      path.push(proj(position));
+      const position = offset(peer), p=proj(position);
+      path.push(p);
       g.save();
       g.setLineDash([6,5]);
-      poly(path,'#731553',4);
-      poly(path,'#ff69b8',2);
+      routeLine(path,'#731553',4,g);
+      routeLine(path,'#ff69b8',2,g);
       g.restore();
-      const p=proj(position);
+      // The trail can still cross the view when an orbit puts its rider
+      // behind the camera. Fade the ghost and its name before it fills the lens.
+      const opacity=clamp(((p.depth??1)-.35)/.3,0,1)*visibility(p);
+      if(!opacity)return;
       if (mode==='above'||mode==='all') {
         dot(g,p,9,'#17192e'); dot(g,p,6,'#ff5aac');
       } else {
@@ -45,14 +48,17 @@
         character.value=previous==='flare'?'volt':'flare';
         g.save();
         try {
-          g.globalAlpha=.78;
+          g.globalAlpha=.78*opacity;
           rider({...other,mountain:true,pos:()=>position,rate:()=>other.rate});
         } finally { g.restore(); character.value=previous; }
       }
       g.save();
+      g.globalAlpha=opacity;
       g.font='bold 12px "Space Grotesk",sans-serif';
       g.textAlign='center';
-      const x=clamp(p[0],28,W-28),y=clamp(p[1]+24,42,H-20);
+      // Place the name outboard of the ghost, clear of the main ski tracks.
+      const shift=mode==='follow'?(p[0]<W/2?-1:1)*Math.max(46,W*.14):0;
+      const x=clamp(p[0]+shift,28,W-28),y=clamp(p[1]+(shift?-8:24),42,H-20);
       g.fillStyle='#341833';
       g.beginPath();g.roundRect(x-24,y-12,48,23,6);g.fill();
       g.fillStyle='#ff9dd2';g.fillText(rival.name,x,y+4);
@@ -132,7 +138,16 @@
     observer.observe(document.body,{attributes:true,childList:true,subtree:true,attributeFilter:['disabled']});
   }
   const notify=name=>window.frameElement.dispatchEvent(new Event(name));
-  canvas.addEventListener('pointerdown',()=>notify('studiotouch'));
+  // Keep the guided controls in place during a drag or pinch. Moving this
+  // frame under a held pointer would turn the layout shift into camera tilt.
+  const held=new Set();
+  canvas.addEventListener('pointerdown',e=>{
+    held.add(e.pointerId);
+    if(held.size===1)notify('studiograb');
+  });
+  canvas.addEventListener('lostpointercapture',e=>{
+    if(held.delete(e.pointerId)&&!held.size)notify('studiotouch');
+  });
   canvas.addEventListener('keydown',e=>{
     if(e.key==='Escape')notify('studioescape');
     else if(e.key.startsWith('Arrow'))notify('studiotouch');

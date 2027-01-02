@@ -180,7 +180,7 @@ function makeFrame(kind) {
   if(frames.has(kind)) return frames.get(kind);
   const el=document.createElement('iframe');
   el.dataset.studio=kind;
-  el.title=kind==='compare'?'Spitzingsee snowboard replay. Drag to rotate.':'Simulated Sutten descent. Drag to rotate.';
+  el.title=kind==='compare'?'Spitzingsee snowboard replay':'Simulated Sutten descent';
   const ready=new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>reject(Error('Loading timed out')),15000);
     el.addEventListener('studioready',()=>{
@@ -191,13 +191,17 @@ function makeFrame(kind) {
       clearTimeout(timer);
       reject(Error('Terrain unavailable'));
     },{once:true});
+    el.addEventListener('studiograb',()=>{
+      if(tour.running)hold();
+      showMenu(false);
+    });
     el.addEventListener('studiotouch',()=>{manual();showMenu(false)});
     el.addEventListener('studioescape',escapeView);
     el.addEventListener('studioorbit',()=>{camera='orbit';$('camera').value=camera});
   });
   const result={el,ready};
   frames.set(kind,result);
-  el.src='mountain/'+kind+'.html?v=preview1';
+  el.src='mountain/'+kind+'.html?v=downhill1';
   $('scene').prepend(el);
   return result;
 }
@@ -283,8 +287,8 @@ function setupPlayer(opts) {
   const f=field(), compare=state.tab==='turns', vs=state.tab==='vs', sessions=state.tab==='sessions';
   const clip=currentClip;
   const cams=f ?
-    {chase:'Follow',orbit:'Overview',top:'2D map',rider:'Close',side:'Trackside',face:'Front',sky:'Sky follow'}:
-    {follow:'Follow',whole:'Full run',above:'2D map',all:'Resort',side:'Trackside',face:'Front',sky:'Sky follow'};
+    {chase:'Follow',offset:'Three-quarter',orbit:'Overview',top:'2D map',rider:'Close',side:'Trackside',face:'Front',sky:'Sky follow'}:
+    {follow:'Follow',offset:'Three-quarter',whole:'Full run',above:'2D map',all:'Resort',side:'Trackside',face:'Front',sky:'Sky follow'};
   const speeds=f ? [0.25,0.5,1,2]:[1,2,4,8,16];
   camera=opts.camera||(compare?'orbit':f?'chase':sessions?'whole':'follow');
   rate=opts.rate??(compare?0.5:f?1:vs?4:2);
@@ -318,6 +322,9 @@ async function show(tab,opts={}) {
   currentClip=tab==='turns'?'field':tab==='sessions'?state.selected:tab==='vs'?
     (state.vsSport==='alpine_ski'?'skis':'board'):state.ride;
   const isMap=maps();
+  const reset=$('reset');
+  reset.title=isMap?'Reset map':'Reset camera behind rider';
+  reset.setAttribute('aria-label',reset.title);
   showMenu(false);
   $('app').dataset.panel=tab;
   all('[data-tab]').forEach(b=>pressed(b,b.dataset.tab===tab));
@@ -372,7 +379,7 @@ function selectRide(key){
 }
 
 const instructions={
-  replay:'Drag to rotate. Press play or scrub to a turn.',
+  replay:'Drag sideways to orbit, up or down to tilt. '+(matchMedia('(any-pointer: coarse)').matches?'Pinch to zoom.':'Arrow keys work too.')+' ↺ resets behind the rider.',
   turns:'Compare the peaks, then rotate the two tracks together.',
   heatmap:'Zoom into a piste, change the layer or add your own line.',
   friends:'Show your group and drop a meeting pin at the lift.',
@@ -575,7 +582,7 @@ $('app').addEventListener('click',e=>{
     if(maps())atlas?.zoom(factor);
     else api?.zoomBy(factor);
   }
-  if(b.id==='reset')maps()?atlas?.reset():cameraChanged(camera);
+  if(b.id==='reset')maps()?atlas?.reset():cameraChanged(field()?'chase':'follow');
 });
 $('app').addEventListener('input',e=>{
   if(['seek','chartSeek'].includes(e.target.id)){

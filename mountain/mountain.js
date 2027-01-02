@@ -4,8 +4,7 @@ let W,H,cy,scale,angle,orbitOffset,pitch,zoom,center,mode,dem,features,ride,time
 const duration=240,samplesPerSecond=4;
 const clock=s=>Math.floor(s/60).toString().padStart(2,'0')+':'+Math.floor(s%60).toString().padStart(2,'0');
 function proj([x,y,z]){
- x-=center[0];y-=center[1];z-=center[2];
- return [W/2+scale*(x*cos(angle)-y*sin(angle)),cy-scale*((x*sin(angle)+y*cos(angle))*sin(pitch)+z*cos(pitch))]
+ return projectLocal(x-center[0],y-center[1],z-center[2]);
 }
 function elevation(x,y){
  let a=clamp(x/10-.5,0,398.9999),b=clamp(-y/10-.5,0,298.9999),k=Math.floor(a)+400*Math.floor(b);
@@ -151,52 +150,63 @@ function wake(current){
  const strips=[];
  sweep(time,current,size,(a,b,i)=>{
   const x=proj(a.origin),y=proj(b.origin);
+  const opacity=visibility(y);
+  if(!opacity||behind(x)&&behind(y))return;
   if(Math.max(x[0],y[0])< -margin||Math.min(x[0],y[0])>W+margin||
      Math.max(x[1],y[1])< -margin||Math.min(x[1],y[1])>H+margin)return;
   const l=proj(a.left),r=proj(a.right),u=proj(b.left),v=proj(b.right);
   if(ribbon){
+   g.globalAlpha=opacity;
    poly([l,r,v,u],b.color+'9e');
    poly([l,r,v,u,l],b.color+'88',.75);
    if(i%samplesPerSecond===0&&scale*historySize>12)poly([u,v],'#12274266',1);
   }
-  strips.push({l,r,u,v,x,y,color:b.color,edge:b.edge});
+  strips.push({l,r,u,v,x,y,color:b.color,edge:b.edge,opacity});
  },historySize);
  if(ribbon){
-  for(const {l,r,u,v} of strips){
+  for(const {l,r,u,v,opacity} of strips){
+   g.globalAlpha=opacity;
    poly([l,u],'#112849',3.6*w);poly([r,v],'#112849',3.6*w);
   }
-  for(const {l,r,u,v,color,edge} of strips){
+  for(const {l,r,u,v,color,edge,opacity} of strips){
+   g.globalAlpha=opacity;
    poly([l,u],current.ski?skiEdges.left:color,w*(edge==='Heel'||edge==='Left'?2.8:1.2));
    poly([r,v],current.ski?skiEdges.right:color,w*(edge==='Toe'||edge==='Right'?2.8:1.2));
   }
  }
  if(trail){
   const width=ribbon?2:4;
-  for(const {x,y} of strips)poly([x,y],'#102643',(width+2.5)*w);
-  for(const {x,y,color} of strips)poly([x,y],color,width*w);
+  for(const {x,y,opacity} of strips){g.globalAlpha=opacity;poly([x,y],'#102643',(width+2.5)*w)}
+  for(const {x,y,color,opacity} of strips){g.globalAlpha=opacity;poly([x,y],color,width*w)}
  }
  g.restore();
 }
 function poly(pts,c,line=0,ctx=g){
- ctx.beginPath();for(let [x,y] of pts)ctx.lineTo(x,y);
- if(line){ctx.lineWidth=line;ctx.strokeStyle=c;ctx.stroke()}else{ctx.fillStyle=c;ctx.fill()}
+ cameraPath(ctx,pts,c,line);
 }
-function dot(ctx,[x,y],r,c){ctx.beginPath();ctx.arc(x,y,r,0,pi*2);ctx.fillStyle=c;ctx.fill()}
+function dot(ctx,p,r,c){if(behind(p))return;ctx.beginPath();ctx.arc(p[0],p[1],r,0,pi*2);ctx.fillStyle=c;ctx.fill()}
 function reset(m){
- mode=m;$('camera').value=m;orbitOffset=m==='follow'?-.83:0;angle=m==='above'?pi:m==='all'?pi-.1:pi-.45;
- pitch=m==='above'||m==='sky'?pi/2:m==='side'?.54:m==='face'?.6:m==='all'?.56:m==='follow'?.87:.69;zoom=1;
+ mode=m;$('camera').value=m;orbitOffset=m==='offset'?-.83:0;angle=m==='above'?pi:m==='all'?pi-.1:pi-.45;
+ pitch=m==='above'||m==='sky'?pi/2:m==='side'?.54:m==='face'?.6:m==='all'?.56:m==='offset'?.87:.69;zoom=1;
+ tilt=.245;
  for(let id of ['whole','all','above','follow'])$(id).setAttribute('aria-pressed',id===m);
  dirty=true;draw()
 }
 function mount(){
+ lensDistance=Infinity;
  center=trackingView(mode)?point:mode==='all'?[2000,-1500,1220]:[1610,-1780,1240];
  cy=H*.52;
  if(trackingView(mode)){
-  // Follow smooths each edge change. Other angles hold their sightline
-  // relative to the main traverse even through bends.
-  angle=sightline(mode,mode==='follow'?bearing(time,3):ride.courseHeading)+orbitOffset;
+  // Follow shares the heading of the drawn board/skis. The three-quarter
+  // shot retains its wider smoothing window for the side view.
+  const heading=mode==='follow'?bearing(time,.9):mode==='offset'?bearing(time,3):ride.courseHeading;
+  angle=sightline(mode,heading)+orbitOffset;
   cy=H*(W<=600?.60:.54);
   scale=zoom*Math.min(W/80,H/54);
+  if(mode==='follow'){
+   scale=zoom*Math.min(W/65,H/48);
+   followLens(62,(x,y)=>elevation(center[0]+x,center[1]+y)-center[2]);
+  }
  }
  else{
   let pts=mode==='all'?[[5,-5],[3995,-5],[5,-2995],[3995,-2995]].map(([x,y])=>[x,y,elevation(x,y)]):ride.fix.map(([,x,y,z])=>[x,-y,z]);
@@ -231,7 +241,7 @@ function terrain(){
  const d=base.width/W,w=base.width,h=base.height,im=bg.createImageData(w,h),pixels=new Uint32Array(im.data.buffer);
  for(let i=0;i<h;i++)pixels.fill(rgb(71+172*i/h,129+94*i/h,206+15*i/h),i*w,(i+1)*w);
  lighting??=vertexLight();
- // Orthographic height field. Traverse far to near and fill both faces of each cell.
+ // Traverse the height field far to near and fill both faces of each cell.
  function face(a,b,c){
   if(a[1]>b[1])[a,b]=[b,a];if(b[1]>c[1])[b,c]=[c,b];if(a[1]>b[1])[a,b]=[b,a];
   let lo=Math.max(0,Math.ceil(a[1])),hi=Math.min(h,Math.ceil(c[1]));
@@ -249,16 +259,36 @@ function terrain(){
  }
  const dx=sin(angle)>0?-1:1,dy=cos(angle)>0?1:-1;
  const step=10;
- const radius=trackingView(mode)?Math.max(150,Math.ceil(Math.hypot(W,H)/scale*1.1)):6000;
+ const radius=mode==='follow'?470:trackingView(mode)?Math.max(150,Math.ceil(Math.hypot(W,H)/scale*1.1)):6000;
  const l=Math.max(0,Math.floor((center[0]-radius)/step)),r=Math.min(4000/step,Math.ceil((center[0]+radius)/step));
  const top=Math.max(0,Math.floor((-center[1]-radius)/step)),bot=Math.min(3000/step,Math.ceil((-center[1]+radius)/step));
  const u=scale*cos(angle),v=scale*sin(angle),sn=sin(pitch),cs=scale*cos(pitch);
+ // Project the grid with the very same lens as the overlay geometry.
+ // Clip cells straddling the eye *before* converting to device pixels.
+ function perspectiveCell(vertices){
+  const polygon=vertices.some(behind)?clipFace(vertices):vertices;
+  if(polygon.length<3)return;
+  const screen=polygon.map(p=>[p[0]*d,p[1]*d,p[2]]);
+  for(let i=2;i<screen.length;i++)face(screen[0],screen[i-1],screen[i]);
+ }
  let prev;
  for(let j=dy>0?top:bot-1;j>=top&&j<bot;j+=dy){
   let row=[],Y=-j*step-step/2;
   for(let i=dx>0?l:r-1;i>=l&&i<r;i+=dx){
    let X=i*step+step/2;
    let z=dem[j*400+i]/10;
+   if(mode==='follow'){
+    const p=projectLocal(X-center[0],Y-center[1],z-center[2]);
+    p.push(lighting[j*400+i]);
+    row[i]=p;
+    if(!prev||!row[i-dx])continue;
+    const A=prev[i-dx],B=prev[i],C=p,D=row[i-dx];
+    if(Math.max(A.depth,B.depth,C.depth,D.depth)<nearPlane)continue;
+    if(Math.min(A[0],B[0],C[0],D[0])>=W||Math.max(A[0],B[0],C[0],D[0])<0||
+       Math.min(A[1],B[1],C[1],D[1])>=H||Math.max(A[1],B[1],C[1],D[1])<0)continue;
+    perspectiveCell([A,B,C,D]);
+    continue;
+   }
    let px=W/2+u*(X-center[0])-v*(Y-center[1]);
    let py=cy-(v*(X-center[0])+u*(Y-center[1]))*sn-cs*(z-center[2]);
    row[i]=[px*d,py*d,lighting[j*400+i]];
@@ -271,6 +301,29 @@ function terrain(){
   prev=row;
  }
  bg.putImageData(im,0,0);
+}
+// In Follow the height field covers a patch around the rider. Fade distant
+// overlays before the patch ends so they cannot continue across the sky.
+function visibility(p){
+ return clamp((5-(p.depth??1))/2.5,0,1);
+}
+function routeLine(pts,color,width,ctx){
+ if(mode!=='follow')return poly(pts,color,width,ctx);
+ ctx.save();
+ let start=0,band=0;
+ // Batch adjacent segments of similar depth, preserving dash continuity
+ // near the rider without joining lines across a bend out of view.
+ for(let i=0;i<=pts.length;i++){
+  const next=i===pts.length||behind(pts[i])?0:Math.ceil(visibility(pts[i])*8);
+  if(next===band)continue;
+  if(band){
+   ctx.globalAlpha=band/8;
+   poly(pts.slice(start,i+1),color,width*(.3+.7*band/8),ctx);
+  }
+  start=i&&behind(pts[i-1])?i-1:i;
+  band=next;
+ }
+ ctx.restore();
 }
 function tours(){
  bg.lineJoin=bg.lineCap='round';
@@ -294,14 +347,25 @@ function tours(){
    }
   }
   if(pts.length<2)continue;
-  if(lift){poly(pts,'#1d334c',1.8,bg);for(let i=0;i<pts.length;i+=12)dot(bg,pts[i],2.7,'#192942')}
-  else{poly(pts,'#ffffffaa',6,bg);poly(pts,'#3476bb',2.4,bg)}
-  if(name&&!seen.has(name)){labels.push([name,lift,pts[Math.floor(pts.length*.47)]]);seen.add(name)}
+  if(lift){
+   routeLine(pts,'#1d334c',1.8,bg);
+   for(let i=0;i<pts.length;i+=12){
+    const r=2.7*visibility(pts[i]);
+    if(r>0)dot(bg,pts[i],r,'#192942');
+   }
+  }
+  else{routeLine(pts,'#ffffffaa',6,bg);routeLine(pts,'#3476bb',2.4,bg)}
+  if(mode==='follow')continue;
+  const label=pts[Math.floor(pts.length*.47)];
+  if(name&&!behind(label)&&!seen.has(name)){labels.push([name,lift,label]);seen.add(name)}
  }
  const pts=ride.samples.map(v=>proj(v.position));
- poly(pts,'#ffffffea',6,bg);poly(pts,'#536886aa',3,bg);
+ routeLine(pts,'#ffffffea',6,bg);routeLine(pts,'#536886aa',3,bg);
  for(let [t,desc] of [[0,'Start'],[duration,'Finish']]){
-  let [x,y]=proj(gps(t));dot(bg,[x,y],7,'#0c1932');dot(bg,[x,y],4,'#16f3cb');
+  const marker=proj(gps(t));
+  const fade=visibility(marker);
+  if(behind(marker)||!fade)continue;
+  let [x,y]=marker;dot(bg,marker,7*fade,'#0c1932');dot(bg,marker,4*fade,'#16f3cb');
   if(!trackingView(mode)&&x>=0&&x<=W&&y>=0&&y<=H){
    const below=y-25<labelTop||(t&&y+24<=labelBottom);
    text(x,y+(below?24:-25),desc,'#10182d','#39ffe3',true);
@@ -346,11 +410,6 @@ function size(){
  dirty=true;draw()
 }
 function rerender(){dirty=true;draw()}
-function orbit(yaw,tilt){
- if(trackingView(mode))orbitOffset+=yaw;else angle+=yaw;
- pitch=clamp(pitch+tilt,.4,pi/2);
- rerender();
-}
 let sport='snowboard',boardRide,skiRide;
 function transitionWindows(samples){
  // Only slow genuine changes of turn side, not quiet or uncertain patches.
@@ -403,10 +462,10 @@ function init(){
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,e)};
  canvas.onpointermove=e=>{let old=touches.get(e.pointerId);if(!old)return;
   if(touches.size===2){let d=length();touches.set(e.pointerId,e);magnify(length()/Math.max(d,1));return}
-  orbit((e.x-old.x)*.007,(e.y-old.y)*.006);touches.set(e.pointerId,e)
+  orbitDrag(e.x-old.x,e.y-old.y);rerender();touches.set(e.pointerId,e)
  };
  canvas.onlostpointercapture=e=>touches.delete(e.pointerId);
- canvas.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();orbit(e.key==='ArrowRight'?.12:e.key==='ArrowLeft'?-.12:0,e.key==='ArrowUp'?.12:e.key==='ArrowDown'?-.12:0)}};
+ canvas.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();orbit(e.key==='ArrowRight'?.12:e.key==='ArrowLeft'?-.12:0,e.key==='ArrowUp'?-.1:e.key==='ArrowDown'?.1:0);rerender()}};
  size();reset('follow');new ResizeObserver(size).observe(canvas)
 }
 Promise.all([fetch('height.bin').then(r=>r.arrayBuffer()),fetch('trails.json').then(r=>r.json())]).then(([d,f])=>{

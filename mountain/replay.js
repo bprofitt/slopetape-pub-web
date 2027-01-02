@@ -130,16 +130,30 @@ let initial=true;let focus=turns[0];let W,H,ghost=true,views,phase=.47,playing=f
 function local(v){return ghost?phase:clamp((phase*11.76-v.start)/v.duration,0,1)}
 function active(){return turns.find(v=>v.start+v.duration>phase*11.76)||turns[2]}
 function proj([x,y,z]){
- x-=center[0];y-=center[1];z-=center[2];
- return [W*.5+scale*(x*cos(angle)-y*sin(angle)),cy-scale*((x*sin(angle)+y*cos(angle))*sin(pitch)+z*cos(pitch))];
+ return projectLocal(x-center[0],y-center[1],z-center[2]);
+}
+// In the local frame X increases downhill. Use the same height profile as
+// the fixes for the snow detail and camera, and the same common grade as
+// the two aligned traces in Overlay. Never alter the measured positions.
+const profile=Array.from({length:71},(_,i)=>gps(track[0][0]+i/5));
+function snowZ(x){
+ if(ghost)return -.13*x;
+ let lo=0,hi=profile.length-1;
+ while(hi-lo>1){
+  const i=(lo+hi)>>1;
+  if(profile[i][0]>x)hi=i;else lo=i;
+ }
+ const a=profile[lo],b=profile[hi];
+ return mix(a[2],b[2],(x-a[0])/(b[0]-a[0]));
 }
 function singleView(m){
  return m==='rider'||trackingView(m);
 }
 function alpineView(){
- return singleView(mode)&&mode!=='sky'&&document.documentElement?.hasAttribute('data-preview');
+ return mode==='chase'||(singleView(mode)&&mode!=='sky'&&document.documentElement?.hasAttribute('data-preview'));
 }
 function camera(){
+ lensDistance=Infinity;
  if(singleView(mode)){
   let v=ghost?focus:active();
   const f=local(v);
@@ -160,8 +174,13 @@ function camera(){
   }
   if(mode!=='rider'){
    const a=ghost?v.pos(0):turns[0].pos(0),b=ghost?v.pos(1):turns.at(-1).pos(1);
-   const heading=mode==='chase'?pose(v).heading*pi/180:Math.atan2(b[1]-a[1],b[0]-a[0]);
+   const heading=mode==='chase'||mode==='offset'?pose(v).heading*pi/180:Math.atan2(b[1]-a[1],b[0]-a[0]);
    angle=sightline(mode,heading)+orbitOffset;
+  }
+  if(mode==='chase'){
+   cy=.57*H;
+   scale=Math.min(W*.185,H*.194)*zoom;
+   followLens(6.4,dx=>snowZ(center[0]+dx)-center[2]);
   }
   return
  }
@@ -174,14 +193,14 @@ function camera(){
  cy=H*.56;
 }
 function poly(p,c,line=0){
- g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));
- if(line){g.strokeStyle=c;g.lineWidth=line;g.stroke()}else{g.closePath();g.fillStyle=c;g.fill()}
+ cameraPath(g,p,c,line);
 }
-function dot([x,y],r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,2*pi);g.fill()}
+function dot(p,r,c){if(behind(p))return;g.fillStyle=c;g.beginPath();g.arc(p[0],p[1],r,0,2*pi);g.fill()}
 function gradient(y,h,c,d){let b=g.createLinearGradient(0,y,0,h);b.addColorStop(0,c);b.addColorStop(1,d);return b}
 // A hand-inked horizon for the anonymised turn clips. Its relief is
 // decorative only. The separate full descent uses the surveyed ground.
 function horizon(){
+ if(mode==='chase')return H*clamp(.47-.67*tilt-.25*pitch,.001,.45);
  if(alpineView())return Math.max(.035,Math.min(.545-.185*pitch,(pi/2-pitch)*.7))*H;
  return mode==='top'||mode==='sky'?0:clamp(.325-.204*pitch,.035,.28)*H;
 }
@@ -260,7 +279,7 @@ function alpineScene(sky){
  }
  // Brush strokes follow the local slope through a seek, including rewind.
  g.beginPath();g.rect(0,limit,W,H);g.clip();
- const floor=(x,y)=>proj([x,y,center[2]-.13*(x-center[0])-.04]);
+ const floor=(x,y)=>proj([x,y,mode==='chase'?snowZ(x)-.04:center[2]-.13*(x-center[0])-.04]);
  for(let i=0;i<155;i++){
   const x=center[0]+((i*.76-center[0]%16+16)%16)-8,y=center[1]+((i*3.13-center[1]%16+16)%16)-8;
   const a=floor(x,y),size=.28+1.15*sin(i*21.2)**2;
@@ -269,7 +288,8 @@ function alpineScene(sky){
  }
  for(let i=-16;i<16;i++){
   const d=i*1.1;
-  poly([floor(-70,d),floor(160,d)],i%4?'#ffffff41':'#ffffff98',i%4?1:1.75);
+  const line=mode==='chase'?Array.from({length:36},(_,k)=>floor(center[0]-16+2*k,d)):[floor(-70,d),floor(160,d)];
+  poly(line,i%4?'#ffffff41':'#ffffff98',i%4?1:1.75);
  }
  g.restore();
 }
@@ -474,8 +494,8 @@ function draw(){
 }
 function setCamera(m){
  $('ghost').setAttribute('aria-pressed',ghost&&!singleView(m));
- mode=m;$('camera').value=m;orbitOffset=m==='chase'?-.77:0;angle=m==='rider'?-.54:m==='top'?0:ghost?-.34:-.12;pitch=m==='rider'?.31:m==='top'||m==='sky'?pi/2:m==='chase'||m==='face'?.59:m==='side'?.47:.77;zoom=1;
- if(m==='chase'&&alpineView()){orbitOffset=-.91;pitch=.89}
+ mode=m;$('camera').value=m;orbitOffset=m==='offset'?-.91:0;angle=m==='rider'?-.54:m==='top'?0:ghost?-.34:-.12;pitch=m==='rider'?.31:m==='top'||m==='sky'?pi/2:m==='offset'?.89:m==='face'?.59:m==='side'?.47:.77;zoom=1;
+ tilt=.245;
  ['rider','orbit','top','chase'].forEach(id=>$(id).setAttribute('aria-pressed',m===id));draw()
 }
 let raf;function pause(){
@@ -528,7 +548,7 @@ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);touch.set(e.point
 canvas.onpointermove=e=>{
  let prev=touch.get(e.pointerId);if(!prev)return;
  if(touch.size===2){let d=dist();touch.set(e.pointerId,e);magnify(dist()/Math.max(1,d));return}
- if(trackingView(mode))orbitOffset+=(e.x-prev.x)*.009;else angle+=(e.x-prev.x)*.009;pitch=clamp(pitch+(e.y-prev.y)*.007,.27,pi/2);
+ orbitDrag(e.x-prev.x,e.y-prev.y);
  if(!singleView(mode)){mode='orbit';$('camera').value=mode}['rider','orbit','top','chase'].forEach(id=>$(id).setAttribute('aria-pressed',mode===id));
  touch.set(e.pointerId,e);draw()
 };
@@ -541,6 +561,5 @@ canvas.onkeydown=e=>{
  if(!e.key.startsWith('Arrow'))return;
  e.preventDefault();if(mode==='top')setCamera('orbit');
  const step=e.key==='ArrowRight'?.12:e.key==='ArrowLeft'?-.12:0;
- if(trackingView(mode))orbitOffset+=step;else angle+=step;
- pitch=clamp(pitch+(e.key==='ArrowUp'?.12:e.key==='ArrowDown'?-.12:0),.27,pi/2);draw()
+ orbit(step,e.key==='ArrowUp'?-.1:e.key==='ArrowDown'?.1:0);draw()
 };

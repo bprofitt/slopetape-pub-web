@@ -125,9 +125,88 @@ function panel(type,colors,trim){
   ink('M-38 78 L38 81 L36 94 L-35 91Z',outline);
  }
 }
-// All tracking views use the same metre-to-pixel scale for the rig and ribbons.
+// The rig and its ribbons always share the camera transform.
 function trackingView(m){
- return m==='follow'||m==='chase'||m==='side'||m==='face'||m==='sky';
+ return m==='follow'||m==='chase'||m==='offset'||m==='side'||m==='face'||m==='sky';
+}
+// Follow uses an off-centre perspective lens. Keep the rider fixed in frame
+// and leave the bottom of the picture for the part of the track just ridden.
+// The other views retain parallel projection for comparing lines and distances.
+let tilt, lensDistance=Infinity;
+const nearPlane=.1;
+function followLens(distance,snowRise){
+ lensDistance=distance;
+ // Look down the grade plus the requested tilt. Sample the snow uphill
+ // towards the eye as well as under the boots, so crests don't hide the trail.
+ let grade=0;
+ for(const fraction of [.18,.5,1]){
+  const d=distance*fraction;
+  grade=Math.max(grade,Math.atan2(snowRise(-d*Math.sin(angle),-d*Math.cos(angle)),d));
+ }
+ pitch=grade+tilt*(1-grade/(Math.PI/2));
+}
+function orbitDrag(dx,dy){
+ // One horizontal sweep orbits once, on a phone as well as on a desktop.
+ const yaw=dx*2*Math.PI/W, vertical=dy*Math.PI*.65/H;
+ orbit(yaw,vertical);
+}
+function orbit(yaw,vertical){
+ if(trackingView(mode))orbitOffset+=yaw;
+ else angle+=yaw;
+ if(mode==='follow'||mode==='chase')tilt=clamp(tilt+vertical,.075,Math.PI/2);
+ else pitch=clamp(pitch+vertical,.09,Math.PI/2);
+}
+function projectLocal(x,y,z){
+ const across=x*cos(angle)-y*sin(angle),forward=x*sin(angle)+y*cos(angle);
+ const height=forward*sin(pitch)+z*cos(pitch);
+ const depth=1+(forward*cos(pitch)-z*sin(pitch))/lensDistance;
+ const k=scale/Math.max(nearPlane,depth);
+ const p=[W/2+k*across,cy-k*height];
+ if(lensDistance!==Infinity)p.depth=depth;
+ return p;
+}
+// Store the signed depth even when a point is behind the eye. Interpolate
+// in camera space before division, so a path cannot flip across the screen.
+function behind(p){return p.depth<nearPlane}
+function cutNear(a,b){
+ const t=(nearPlane-a.depth)/(b.depth-a.depth);
+ const u=(1-t)*Math.max(nearPlane,a.depth)/nearPlane,v=t*Math.max(nearPlane,b.depth)/nearPlane;
+ const p=[W/2+u*(a[0]-W/2)+v*(b[0]-W/2),cy+u*(a[1]-cy)+v*(b[1]-cy)];
+ if(a.length>2)p.push(a[2]+t*(b[2]-a[2]));
+ return p;
+}
+function clipFace(points){
+ const out=[];
+ let a=points.at(-1);
+ for(const b of points){
+  if(behind(a)!==behind(b))out.push(cutNear(a,b));
+  if(!behind(b))out.push(b);
+  a=b;
+ }
+ return out;
+}
+function cameraPath(ctx,pts,c,line){
+ ctx.beginPath();
+ if(!line){
+  const face=lensDistance===Infinity||!pts.some(behind)?pts:clipFace(pts);
+  if(!face.length)return;
+  ctx.moveTo(...face[0]);
+  for(let i=1;i<face.length;i++)ctx.lineTo(...face[i]);
+  ctx.closePath();ctx.fillStyle=c;ctx.fill();
+  return;
+ }
+ let prev;
+ for(const p of pts){
+  if(!behind(p)){
+   if(!prev)ctx.moveTo(...p);
+   else{
+    if(behind(prev))ctx.moveTo(...cutNear(prev,p));
+    ctx.lineTo(...p);
+   }
+  }else if(prev&&!behind(prev))ctx.lineTo(...cutNear(prev,p));
+  prev=p;
+ }
+ ctx.strokeStyle=c;ctx.lineWidth=line;ctx.stroke();
 }
 // Fixed sightlines relative to the selected traverse. A side-on view has
 // travel along screen +x, a frontal view along screen +y, sky up the screen.
@@ -350,7 +429,7 @@ function rider(v){
  const layers=[];
  const far=([X,Y,Z])=>((X-x)*sin(angle)+(Y-y)*cos(angle))*cos(pitch)-(Z-z)*sin(pitch);
  const depth=p=>far(P(p));
- const unit=scale*size;
+ const unit=scale*size/(proj(position).depth||1);
  const ski=v.ski===true;
  if(!ski)snowboard(screen,unit,v.color,roll*rad);
  const bend=clamp(v.rate(f)/60,0,1);
@@ -422,6 +501,7 @@ function rider(v){
 }
 function markerSize(ski=false){
  // The Follow view shares a bounded display scale with the swept ribbon.
+ if(mode==='follow'&&lensDistance!==Infinity)return clamp(Math.min(W*.15,H*.194)*zoom/scale,1,14);
  if(trackingView(mode))return clamp(Math.min(W*.185,H*.245)/scale,1,14);
  if(ski)return clamp((mode==='whole'?36:25)/scale,1,300);
  return clamp(Math.min(W<600?42:66,H*.22)/scale,1,300);

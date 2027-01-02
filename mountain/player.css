@@ -100,6 +100,7 @@ footer{text-align:center;padding:6px}footer a{color:white;padding:5px}
  .descent #tele{padding:4px;font-size:11px}
 }
 /* Keep the timeline usable beside the new camera and auto-speed options. */
+select{color-scheme:dark}
 #camera,#speed{padding-inline:7px}
 #camera{color:var(--bright-teal)}
 #speed[data-slow="true"]{color:#ffcf59;box-shadow:inset 0 -3px #ffcf59}
@@ -113,7 +114,7 @@ footer{text-align:center;padding:6px}footer a{color:white;padding:5px}
 }
 @media(max-width:530px){
  .transport,.compare .transport{
-  display:grid;grid-template-columns:45px 48px 1fr;gap:3px 6px;padding:3px 7px 7px;
+  display:grid;grid-template-columns:45px 68px 1fr;gap:3px 6px;padding:3px 7px 7px;
  }
  .transport .rail{grid-area:1/3;height:37px}
  .rail input::-webkit-slider-thumb{height:34px}
@@ -126,6 +127,10 @@ footer{text-align:center;padding:6px}footer a{color:white;padding:5px}
  .transport .kit:last-child{grid-area:2/3;justify-self:end;width:50%}
  .transport #speed{grid-area:2/3;width:calc(50% - 6px)}
  .transport select{width:100%;min-width:0}
+}
+@media(max-width:300px){
+ .transport,.compare .transport{grid-template-columns:45px 60px 1fr}
+ .transport select{font-size:11px}
 }
 
 /* The public app preview supplies accessible controls outside the canvas.

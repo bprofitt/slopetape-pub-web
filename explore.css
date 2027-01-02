@@ -79,7 +79,7 @@ nav a,.actions a{font-weight:bold;text-decoration:none;padding:11px 0}
 .glass{position:absolute;background:rgba(11,21,43,.91);box-shadow:0 2px 6px #0001;border:1px solid #c8d6ff40;border-radius:9px;font-size:.86rem;color:white}
 .camera-wrap{top:14px;left:14px}
 .camera-wrap>span{position:absolute;left:11px;pointer-events:none}
-.camera-wrap select{background:transparent;padding:0 8px 0 36px;width:144px}
+.camera-wrap select{background:transparent;padding:0 8px 0 36px}
 .camera-wrap option{color:white;background:var(--ink)}
 .view-options{right:14px;top:14px;z-index:2}
 .glass button{background:none;width:40px;padding:0}
@@ -90,7 +90,7 @@ nav a,.actions a{font-weight:bold;text-decoration:none;padding:11px 0}
 #layerMenu select{flex:auto}
 .zoom{right:14px;bottom:14px;flex-direction:column}
 .zoom button+button{border-top:1px solid #40506a;border-radius:0}
-#hud{left:14px;bottom:14px;padding:7px 12px;gap:8px;font-size:.8rem;font-weight:bold}
+#hud{left:14px;bottom:14px;padding:7px 12px;gap:8px;font-size:.8rem;font-weight:bold;pointer-events:none}
 #hud:before,.key:before{content:"";display:inline-block;background:var(--mint);border-radius:50%;width:8px;height:8px;flex:none}
 #hud.toes:before,.rose:before{background:var(--rose)}
 .lilac:before{background:#acbfff}
@@ -260,9 +260,8 @@ h2{font-size:clamp(2.2rem,3.8vw,3.2rem)}
   #total{display:inline}
   .zoom{right:8px;bottom:9px}
   .glass button{min-height:36px;width:36px}
-  #hud{left:8px;bottom:9px;font-size:.75rem;padding:6px 9px}
   .camera-wrap{top:8px;left:8px}
-  .camera-wrap select{width:125px;font-size:.78rem;min-height:37px;padding-left:28px}
+  .camera-wrap select{min-height:37px;padding-left:28px}
   .camera-wrap>span{left:7px}
   .view-options{top:8px;right:8px}
   .source-row{gap:10px;font-size:.8rem}
@@ -297,7 +296,17 @@ h2{font-size:clamp(2.2rem,3.8vw,3.2rem)}
   .source-row summary,.more{font-size:.73rem}
   .footer-inner p{width:100%}
 }
+/* Leave the bottom of narrow scenes open for the ribbon and drag gestures. */
+@media(max-width:980px){
+  #overlays{position:absolute;inset:8px 8px auto;display:flex;align-items:flex-start;justify-content:space-between;gap:6px;pointer-events:none}
+  .camera-wrap,.view-options{position:relative;inset:auto;pointer-events:auto}
+  .view-options{order:1}
+  #hud{position:static;font-size:.7rem;line-height:1.26;min-height:39px;padding:4px 6px;gap:5px;text-wrap:balance}
+  .camera-wrap select{font-size:.76rem;padding-right:2px}
+}
 @media(max-width:390px){
+  .camera-wrap>span{display:none}
+  .camera-wrap select{padding-left:6px}
   #tabs button{font-size:.657rem}
   .hero-layout .actions{gap:8px 12px;font-size:.81rem}
   .hero-copy h1{font-size:9.65vw}

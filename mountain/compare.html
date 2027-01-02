@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Turns 53 and 55 · recorded front, simulated rear · SlopeTape</title>
-<link rel="stylesheet" href="../brand.css"><link rel="stylesheet" href="player.css?v=preview1">
+<link rel="stylesheet" href="../brand.css"><link rel="stylesheet" href="player.css?v=downhill1">
 <body class="compare">
 <div id="stage">
-<canvas tabindex="0" aria-label="Turns 53 and 55 · recorded front, simulated rear. Drag or use arrow keys to rotate."></canvas>
+<canvas tabindex="0" aria-label="Turns 53 and 55 · recorded front, simulated rear. Drag sideways to orbit or vertically to tilt. Arrow keys also work. Pinch to zoom."></canvas>
 <div class="cams"><button id="orbit">Orbit</button><button id="top">Overhead</button><button id="chase">Follow</button><button id="rider">Close</button><button id="plane" aria-pressed="true">Plane</button><button id="ribbon" aria-pressed="true">Ribbon</button></div>
 <div class="choice"><button id="ghost">Overlay</button><button id="run">Linked</button></div>
-<div class="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset camera">↺</button></div>
+<div class="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset camera behind rider" title="Reset camera behind rider">↺</button></div>
 </div>
 <div class="readout">
 <div id="rows" role="group" aria-label="Select a turn at peak front rotation"></div>
@@ -22,9 +22,9 @@
 <output id="time" aria-live="off">00:00</output>
 <div class="rail"><svg viewBox="0 0 1000 50" preserveAspectRatio="none" aria-hidden="true"></svg>
 <input type="range" min="0" max="10000" step="1" id="seek" aria-label="Replay position"></div>
-<label class="kit"><span>Camera</span><select id="camera" aria-label="Camera"><option value="orbit">Orbit</option><option value="top">Overhead</option><option value="rider">Close</option><option value="chase">Follow</option><option value="side">Trackside</option><option value="face">Front</option><option value="sky">Sky follow</option></select></label>
+<label class="kit"><span>Camera</span><select id="camera" aria-label="Camera"><option value="orbit">Orbit</option><option value="top">Overhead</option><option value="rider">Close</option><option value="chase">Follow</option><option value="offset">Three-quarter</option><option value="side">Trackside</option><option value="face">Front</option><option value="sky">Sky follow</option></select></label>
 <select id="speed" aria-label="Playback speed" title="Auto slows to quarter speed near peak front boot rotation"><option value="auto">Auto</option><option value="0.25">0.25×</option><option value="0.5" selected>0.5×</option><option value="1">1×</option><option value="2">2×</option></select>
 <label class="kit"><span>Rider</span><select id="character" aria-label="Rider"><option value="tide">Tide</option><option value="flare">Flare</option><option value="volt">Volt</option><option value="ember">Ember</option></select></label></div>
 <small class="sim-note">I simulated the rear foot while I waited for the other sensors to arrive.</small>
 <footer lang="de"><a target="_top" href="../rechtliches.html#impressum">Impressum</a> · <a target="_top" href="../rechtliches.html#datenschutz">Datenschutz</a></footer>
-<script src="model.js?v=studio1"></script><script src="../turns.js"></script><script src="replay.js?v=preview1"></script><script src="embed.js?v=preview1"></script></body></html>
+<script src="model.js?v=downhill1"></script><script src="../turns.js"></script><script src="replay.js?v=downhill1"></script><script src="embed.js?v=downhill1"></script></body></html>
