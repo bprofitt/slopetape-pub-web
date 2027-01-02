@@ -230,6 +230,7 @@ function detail() {
     ${action('Open run '+state.run+' in Replay','selected')}
     <div class="day-links"><button data-go="sync">Preview day card</button>
     <button data-go="gear">Assign gear</button>
+    <button data-go="tools">Ride review</button>
     <button data-go="linked">Turns 53–55</button></div>`;
   if(state.ride!=='field') return `
     ${ridePicker()}
@@ -501,14 +502,14 @@ const instructions={
   friends:'Drop a meeting pin or try Peer Sync with a friend.',
   vs:'Race a friend by time or line up the same stretch of piste.',
   gear:'Assign each run a setup. Compare visits to see what happened when you switched back.',
-  sessions:'Pick a run to see its line. Open it in Replay to compare its statistics with the day.'
+  sessions:'Compare run and day statistics in Replay. Try Ride review to split a separate sample and inspect its turns.'
 };
 const steps=[
   {name:'Three linked turns',text:'Watch the edge ribbon change colour as the rider rolls from heel to toe.',tab:'replay',
     state:{ride:'field',selected:'board',run:1,stats:'run',vsSport:'snowboard'},position:.08,rate:1,auto:true},
   {name:'Early or late?',text:'Turn 53 peaks at 15%. Turn 55 waits until 83%. Watch where the lines separate.',tab:'turns',
     position:0,rate:.5,auto:true},
-  {name:'Three runs, one day',text:'Check the day totals for three simulated ski runs. Follow the first one down Sutten.',tab:'sessions',
+  {name:'Three runs, one day',text:'Compare three ski runs. Try Ride review to split a separate sample and inspect its turns.',tab:'sessions',
     state:{selected:'skis',run:1,vsSport:'alpine_ski'},camera:'whole',position:.18,rate:8,auto:true,
     midway(){cameraChanged('follow');rate='2';$('rate').value=rate;api.speed(rate)}},
   {name:'A run with a friend',text:'Race Mika by time, then match the same point on the piste to see the gap.',tab:'vs',
@@ -635,7 +636,7 @@ new IntersectionObserver(([entry])=>{if(!entry.isIntersecting)hold()}).observe($
 function expand(wide) {
   $('workbench').classList.toggle('large',wide);
   document.body.classList.toggle('expanded',wide);
-  for(const node of all('header,.hero,.highlights,.paper,footer,.skip'))node.inert=wide;
+  for(const node of all('header,.hero,.highlights,#ride-tools,.paper,footer,.skip'))node.inert=wide;
   $('expand').innerHTML=icon(wide?'shrink':'expand');
   $('expand').setAttribute('aria-label',wide?'Exit expanded preview':'Expand preview');
   pressed($('expand'),wide);
@@ -678,6 +679,14 @@ $('app').addEventListener('click',e=>{
         state.vsSport=state.selected==='skis'?'alpine_ski':'snowboard';
       }
       if(a.go==='heatmap')Object.assign(state,{focus:'resort',line:false,layer:'traffic'});
+    }
+    if(a.go==='tools'){
+      if($('workbench').classList.contains('large'))expand(false);
+      window.dispatchEvent(new CustomEvent('review-sport',{detail:state.selected}));
+      location.hash='ride-tools';
+      $('ride-tools').scrollIntoView();
+      $('reviewDemo').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+      return;
     }
     if(a.go==='linked')selectRide('field');
     else if(a.go==='selected')selectRide(state.selected);

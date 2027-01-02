@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="brand.css">
   <link rel="stylesheet" href="styles.css?v=logo1">
   <link rel="stylesheet" href="gear.css?v=1">
+  <link rel="stylesheet" href="review-tools.css?v=1">
   <script defer src="assets/field-motion.js"></script>
   <script defer src="turns.js"></script>
   <script defer src="review.js"></script>
@@ -25,6 +26,7 @@
   <script defer src="debrief.js?v=lab1"></script>
   <script defer src="mountain/switch.js?v=meter1"></script>
   <script type="module" src="gear.js?v=1"></script>
+  <script type="module" src="review-tools.js?v=1"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -292,13 +294,20 @@
         </figure>
       </article>
     </section>
+    <section class="shell" id="ride-tools" aria-labelledby="tools-title">
+      <p class="eyebrow">Ride review · Simulated recordings</p>
+      <h2 id="tools-title">From boot setup to the next run</h2>
+      <p>Split a descent, correct the piste and see how your turns compare. These examples use sample data only. Nothing leaves the page. Reload to clear your changes.</p>
+      <div id="reviewDemo"></div>
+      <noscript>Turn on JavaScript to try the six ride review examples.</noscript>
+    </section>
     <section id="runs" class="shell lesson" aria-labelledby="runs-title">
       <div>
         <p class="eyebrow">Run by run · GPS</p>
         <h2 id="runs-title">How did I finish 20 seconds sooner?</h2>
         <p>You took the same run twice. Both times you topped out at 45 km/h, yet the second run took 20 seconds less. What changed?</p>
         <p>Your average went from 30 to 36 km/h. <a href="#mountain">Go back to the bend</a> where you usually slow down. Did you take a straighter line or carry more speed out of the turn?</p>
-        <p>In <b>Ride day</b>, separate descents from lifts and breaks on your GPX track. Trim, split, join or exclude sections, then undo an edit without changing the original. <a href="#visits">Compare the morning with lunchtime.</a></p>
+        <p>In <b>Ride day</b>, separate descents from lifts and breaks on your GPX track. Trim, split, join or exclude sections, then undo an edit without changing the original. <a href="#ride-tools">Review a split run.</a> <a href="#visits">Compare the morning with lunchtime.</a></p>
         <p>Save all runs together. Open <b>Sessions</b> for the day’s totals, then switch runs right in <b>Replay</b>. Check each run’s altitude range and GPS gaps before comparing speeds. <a href="./#day-stats">Explore a three-run day</a>.</p>
       </div>
       <div class="run-example">
@@ -546,6 +555,17 @@
           <details>
             <summary>What if I have watch recordings?</summary>
             <p>Open the watch ZIP files in the web app. Check the boot assignments and timing before comparing both legs. You can also load a regional terrain pack for offline replay, line up two turns in Replay Studio and export a silent comparison clip.</p>
+          </details>
+          <details>
+            <summary>How can I revisit a corrected ride?</summary>
+            <p>In the web app, open Sessions → Analyze watch ZIP. Check the boot assignments, measured frames and independent timing before you accept a pair. In Review GPX day, inspect a corrected run against the full report. Use Piste matches to review the saved map and track before saving or undoing a change.</p>
+            <p>Sessions → Backup and restore makes a private, unencrypted copy of saved originals, reports, plans and other ride data. Keep it secure. Check for older sessions without originals and verify your backup before restoring. Research needs a fresh opt-in after restore.</p>
+            <p>For a return visit, try Training and sensor lab. Save a plan with a confirmed setup and compare later visits. Indoor practice and sensor checks stay separate from snow results. <a href="#ride-tools">Try the six sample exercises</a>.</p>
+          </details>
+          <details>
+            <summary>Can I take my video marks or heatmap to another app?</summary>
+            <p>In Replay → Compare with local video, check permission, mark two shared events and enter the uncertainty. Transfer the private alignment file. Open it with the same sport, original timed GPX and video. Anyone with the file can check for matching originals.</p>
+            <p>In Heatmap or Community → Pistes, use a .heat.json file to carry group activity. Sparse cells and personal overlays stay out. Even a coarse map can identify the area. <a href="#ride-tools">Try Video &amp; maps with sample data</a>.</p>
           </details>
           <h3>Which setup did I use?</h3>
           <p>In <b>Gear</b>, add setups for each sport. Assign them to rides and compare their settings, days, distance and descent. Keep simulations separate from your recorded history. <a href="#gear">Try Gear tracker</a>.</p>
