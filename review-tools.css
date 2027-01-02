@@ -59,3 +59,11 @@
   #reviewDemo .rt-top label{width:100%}
   #reviewDemo .rt-row:not(.rt-top) button{flex:auto}
 }
+.mount-demo{margin-top:22px;border:1px solid #405776;background:#141f37;color:#dfeafa;border-radius:12px;font-size:.95rem;line-height:1.55;color-scheme:dark;overflow-wrap:anywhere}
+.mount-demo summary{color:#53f4e2;font-weight:700;cursor:pointer;padding:14px 18px}
+.mount-demo p,.mount-demo output{display:block;padding:0 18px 14px}
+.mount-demo output{color:white;font-weight:700}
+.mount-demo .mount-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px;padding:0 18px 16px}
+.mount-demo label{display:grid;gap:4px;min-width:0;font-size:.9rem;font-weight:700}
+.mount-demo select{min-width:0;width:100%;min-height:44px;background:#223451;color:white;border:1px solid #577195;border-radius:8px;padding:6px;cursor:pointer;font:400 1rem var(--body)}
+.mount-demo :focus-visible{outline:3px solid #ffc359;outline-offset:3px}

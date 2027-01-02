@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="brand.css">
   <link rel="stylesheet" href="styles.css?v=logo1">
   <link rel="stylesheet" href="gear.css?v=1">
-  <link rel="stylesheet" href="review-tools.css?v=1">
+  <link rel="stylesheet" href="review-tools.css?v=2">
   <script defer src="assets/field-motion.js"></script>
   <script defer src="turns.js"></script>
   <script defer src="review.js"></script>
@@ -27,6 +27,7 @@
   <script defer src="mountain/switch.js?v=meter1"></script>
   <script type="module" src="gear.js?v=1"></script>
   <script type="module" src="review-tools.js?v=1"></script>
+  <script type="module" src="mount-demo.js?v=1"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -298,6 +299,39 @@
       <p class="eyebrow">Ride review · Simulated recordings</p>
       <h2 id="tools-title">From boot setup to the next run</h2>
       <p>Split a descent, correct the piste and see how your turns compare. These examples use sample data only. Nothing leaves the page. Reload to clear your changes.</p>
+      <details class="mount-demo" id="walking-calibration">
+        <summary>Try walking calibration</summary>
+        <p>Which way did the watch face? In Settings → Screen on each watch, choose the direction before recording. This simulated watch recorded an outer mount. Try a different placement for a ski or snowboard boot. Review choices leave the recording unchanged.</p>
+        <div class="mount-choices">
+          <label>Watch screen
+            <select class="mount-screen">
+              <option value="recorded">Use recording · Outer leg</option>
+              <option value="forward">Front · Facing forward</option>
+              <option value="tongue">Front · Against tongue</option>
+              <option value="outside">Outer leg · Facing out</option>
+              <option value="inside">Inner leg · Facing in</option>
+              <option value="unknown">Unknown</option>
+            </select>
+          </label>
+          <label>Physical leg
+            <select class="mount-leg">
+              <option value="left">Left</option>
+              <option value="right">Right</option>
+              <option value="unknown">Unknown</option>
+            </select>
+          </label>
+          <label>Simulated walk
+            <select class="mount-walk">
+              <option value="clear">Matches placement</option>
+              <option value="short">Too few steps</option>
+              <option value="conflict">Conflicting axes</option>
+              <option value="shift">Strap moved</option>
+            </select>
+          </label>
+        </div>
+        <output aria-live="polite"></output>
+        <p>The app filters a copy of the walking signal at 4 Hz, checks still posture separately and keeps the original motion for turns. Boot timing still requires measured frames and independent clocks.</p>
+      </details>
       <div id="reviewDemo"></div>
       <noscript>Turn on JavaScript to try the six ride review examples.</noscript>
     </section>
@@ -554,7 +588,7 @@
           </details>
           <details>
             <summary>What if I have watch recordings?</summary>
-            <p>Open the watch ZIP files in the web app. Check the boot assignments and timing before comparing both legs. You can also load a regional terrain pack for offline replay, line up two turns in Replay Studio and export a silent comparison clip.</p>
+            <p>Open the watch ZIP files in the web app. Check the boot assignments and timing before comparing both legs. <a href="#walking-calibration">Try walking calibration</a>. You can also load a regional terrain pack for offline replay, line up two turns in Replay Studio and export a silent comparison clip.</p>
           </details>
           <details>
             <summary>How can I revisit a corrected ride?</summary>
