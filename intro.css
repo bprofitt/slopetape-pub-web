@@ -25,9 +25,13 @@ dialog.watchIntro canvas {position:absolute;inset:0;display:block;width:100%;hei
 .watchIntro .introHead button:focus-visible {outline:3px solid #51ffe0;outline-offset:3px}
 .watchIntro .introTitle {
   position:absolute;inset:auto 0 0;padding:6vh var(--pad) max(env(safe-area-inset-bottom),var(--pad));
-  text-align:left;text-transform:uppercase;background:linear-gradient(transparent,#030a21ce);
+  text-align:left;text-transform:uppercase;background:linear-gradient(transparent,#030a21de);
 }
-.watchIntro .introTitle span {letter-spacing:.15em;font-size:clamp(11px,1.16vw,16px)}
+.watchIntro .introTitle span {letter-spacing:.15em;font-size:clamp(11px,1.16vw,16px);text-shadow:0 1px 5px #030721}
+.watchIntro .introTitle span::before {
+  content:"";display:inline-block;width:2em;height:3px;margin:0 .7em .25em 0;
+  background:linear-gradient(115deg,currentColor 0 56%,transparent 56% 65%,currentColor 65% 82%,transparent 82% 90%,currentColor 90%)
+}
 .watchIntro .introTitle strong {
   display:block;font:italic 700 clamp(28px,min(5vw,7.3vh),78px)/1.07 Barlow,"Barlow Condensed",sans-serif;
   color:#fff;text-shadow:0 2px 6px #0509214d

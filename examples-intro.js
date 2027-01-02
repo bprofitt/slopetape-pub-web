@@ -1,6 +1,6 @@
 // Take the selected boots into the existing, interactive descent. The iframe
 // may still be loading when someone skips the opening from a cold start.
-import {playIntro} from './intro.js';
+import {playIntro} from './intro.js?v=2';
 
 const byId=id=>document.getElementById(id);
 const player=byId('player');

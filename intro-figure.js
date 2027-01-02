@@ -22,98 +22,130 @@ function ink(d,fill,weight=0,stroke=outline){
  if(fill){g.fillStyle=fill;g.fill(path)}
  if(weight){g.lineWidth=weight;g.strokeStyle=stroke;g.stroke(path)}
 }
+// SPDX-License-Identifier: MPL-2.0
+// Close-up materials in the replay illustrator's 100-unit joint frames.
+// Lighting follows the local panel, with a warm rim from the sun on the right.
+function dye(x,y,u,v,...stops){
+ const gradient=g.createLinearGradient(x,y,u,v);
+ stops.forEach((value,i)=>gradient.addColorStop(i/(stops.length-1),value));
+ return gradient;
+}
+function cloth([mid,shade,light]){
+ return dye(-49,0,49,-6,shade,shade,mid,mid,light);
+}
+function seams(d,color='#e0edff85'){
+ g.save();g.setLineDash([1.3,1.7]);ink(d,null,.55,color);g.restore();
+}
 function helmet(id,kit,turn,face,up){
  const light=id==='tide'||id==='ember';
- const shell=light?[snow,'#adb9d2','#ffffff']:id==='volt'?kit.pants:['#2e3458','#171d34','#595787'];
+ const shell=light?['#eef3ff','#798eae','#fffefa']:id==='volt'?kit.pants:['#3e4c78','#151c39','#8198ca'];
  const [gold,ruby,lemon]=kit.lens;
- // Earpiece, shell, turned helmet vents, strap and wrap-around mirror.
- ink('M-42 -10 Q-44 -41 -4 -43 Q44 -40 46 -1 L41 34 Q33 53 13 54 L-17 49 Q-43 39 -42 -10Z','#20243d',6);
- ink('M-25 13 L25 12 L39 27 L29 46 L18 51 L-10 33 L13 40Z','#434768');
- ink('M-49 4 C-56 -33 -30 -54 0 -54 Q40 -55 48 -20 L50 -5 L32 7 L-29 17 Q-49 14 -49 4Z',shell[0],6);
- ink('M-45 3 Q-45 -34 -19 -42 Q-34 -21 -25 -13 L-13 -21 L-21 -5 L43 -16 L39 2 L-34 13Z',shell[1]);
- ink('M-26 -34 Q-6 -55 25 -37 L9 -38 L16 -31 L1 -34Z',shell[2]);
- g.save();
- g.translate(turn*15,up*18);
- ink('M-18 -35 L-13 -25 M-7 -37 L-2 -27',null,4,outline);
+ ink('M-42 -9Q-41 -43 4 -41Q46 -40 45 -6L40 25Q36 53 4 54Q-45 54 -42 -9Z',
+    dye(-40,0,40,0,'#0c1530','#243255','#17203f'),3);
+ ink('M-29 26Q8 38 36 22Q27 46 3 48Q19 45 21 39Q-8 39 -29 26Z','#516184');
+ seams('M-26 30Q-3 53 26 37');
+ ink('M-50 2C-53 -38 -28 -55 0 -55Q48 -55 50 -11L49 4Q18 20 -36 15Q-49 14 -50 2Z',cloth(shell),3);
+ ink('M-47 -7Q-44 -41 -5 -52Q-33 -40 -22 -21L-10 -25Q-22 -13 26 -20L-37 3Z',shell[1]);
+ ink('M-28 -39Q2 -62 35 -35Q6 -50 -28 -39Z',shell[2]);
+ ink('M12 -51Q40 -46 46 -20',null,2,'#fff6d2');
+ g.save();g.translate(turn*12,up*12);
+ ink('M-18 -35L-15 -28M-10 -36L-7 -29M-2 -37L1 -30',null,3);
+ ink('M-17 -34L-15 -30M-9 -35L-7 -31M-1 -36L1 -32',null,.72,'#b5cdde');
  g.restore();
- ink('M-48 -6 Q-25 -1 46 -13 L45 2 Q12 11 -46 9Z',kit.shell[1],5);
- ink('M-43 1 L29 -2',null,3,kit.shell[2]);
- // Move around the shell as the rider turns away. The lens disappears at the back.
- if(face<=-.48){
-  ink('M-25 16 L14 16 L22 23 L-26 22Z M-34 25 L-9 27 L-14 32 L-36 29Z',shell[1]);
- }else{
+ ink('M-48 -8Q-15 -8 48 -13L45 4Q-4 13 -46 10Z',kit.shell[1],3);
+ ink('M-45 0L42 -5',null,3,kit.shell[2]);
+ if(face>-.48){
   g.save();
-  g.translate(turn*33,up*17);g.scale(.36+.64*clamp((face+.46)/1.46,0,1),1);
-  ink('M-46 -14 Q-15 -25 44 -18 Q53 -10 44 14 Q40 23 19 24 L4 14 Q1 11 -9 23 Q-39 28 -43 15Z',ruby,8);
-  ink('M-42 -12 Q-20 -21 44 -15 L42 5 L26 0 L19 7 L-4 -1 L-19 10 L-28 4 L-39 8Z',gold);
-  ink('M-38 -9 Q-13 -18 40 -12 L15 -5 L19 -8 L-36 0Z',lemon);
-  ink('M-21 -13 L-31 6 L-26 6 L-11 -15Z M-6 -14 L-15 -2 L-13 -2 L-1 -14Z','#ffffff');
+  g.translate(turn*27,up*12);g.scale(.52+.48*clamp((face+.46)/1.46,0,1),1);
+  const lens='M-44 -14Q-19 -22 42 -18Q50 -17 44 12C41 26 22 28 13 21Q3 10 -7 20C-18 29 -41 26 -43 11Q-47 -8 -44 -14Z';
+  ink(lens,dye(0,-18,0,26,ruby,gold,lemon,ruby,'#391e52'),5);
+  g.save();g.clip(inks.get(lens));
+  g.translate(-turn*13,0);
+  ink('M-80 17L-41 0L-34 5L-25 1L-14 9L2 -3L10 3L15 0L24 7L42 -6L48 -1L55 -3L76 10V32H-80Z','#59174394');
+  ink('M-36 8L-26 2L-15 10L-27 6ZM-11 8L2 -2L-4 7L4 2L-1 6ZM19 11L43 -5L32 10L38 4L31 7Z','#ffdeb1aa');
+  ink('M-70 14Q6 21 66 8V36H-70Z','#1c295155');
+  ink('M-48 -21L-27 -21L-41 24H-54ZM-24 -22H-20L-36 24H-39Z M21 -23L40 -23L27 27H8Z','#ffffff30');
+  g.restore();
+  ink('M-39 -12Q-10 -20 36 -15 M41 -10L40 1',null,1.7,'#fff8df');
+  ink('M-35 16Q-24 22 -14 17M13 16Q26 26 37 15',null,1,'#ffb3af');
   g.restore();
  }
- ink('M-47 -13 Q-4 -28 40 -20 L53 -15 L26 -15 Q-16 -15 -45 -8Z',shell[0],4);
- if(Math.abs(turn)>.54){
+ ink('M-48 -14Q0 -27 45 -20L53 -16Q15 -20 -47 -8Z',shell[0],2.7);
+ if(Math.abs(turn)>.39){
   g.save();g.scale(Math.sign(turn),1);
-  ink('M-44 8 Q-38 0 -27 4 Q-14 8 -19 25 Q-25 38 -39 28Z',shell[1],5);
-  ink('M-37 12 L-25 10 L-33 21 L-24 19',null,3,kit.shell[0]);g.restore();
+  ink('M-44 8Q-38 0 -27 4Q-14 8 -19 25Q-25 38 -39 28Z',shell[1],3);
+  ink('M-37 12L-25 10L-33 21L-24 19',null,2,kit.shell[0]);g.restore();
  }
 }
 function coat(id,kit,back){
- const [cloth,dark,high]=kit.shell;
- const hem=id==='flare'?76:96;
- ink('M-39 15 L35 17 L44 103 Q0 113 -41 103Z','#242946',6);
- g.save();g.scale(1,hem/96);
- ink('M-52 15 Q-53 -5 -22 -12 Q7 -19 41 -6 Q54 0 52 20 L44 61 L50 73 L45 75 L49 91 Q42 104 -12 102 Q-52 100 -49 88 L-45 75 L-51 64 L-44 62Z',cloth,6);
- ink('M-47 15 L-22 31 L-37 29 L-20 72 L-36 63 L-19 81 L-38 79 L40 88 L44 92 Q11 104 -42 95 L-42 71 L-47 65 L-42 62Z',dark);
- ink('M20 -8 Q47 -4 48 10 L42 39 L37 12 L25 21 L32 8 L14 4Z',high);
+ const [mid,dark,high]=kit.shell;
+ ink('M-39 15L35 17L44 103Q0 113 -41 103Z','#242946',4);
+ const body='M-50 20C-56 -19 -15 -17 1 -16Q55 -15 52 15L45 55L49 67L46 74L49 89Q50 104 0 103Q-55 104 -48 88L-45 76L-49 64L-45 59Z';
+ ink(body,cloth(kit.shell),3);
+ g.save();g.clip(inks.get(body));
+ ink('M-55 0Q-24 24 -41 22Q-27 52 -36 49L-28 68L-38 66L-22 81L-38 75Q-33 95 36 91L56 108H-58Z',dark);
+ ink('M26 -9Q60 -5 47 28Q46 8 32 8L38 5Z M20 77Q42 63 45 51Q45 70 20 77Z',high);
  if(id==='tide'){
-  ink('M-46 54 L45 11 L43 33 L-45 70Z',snow);
-  ink('M-48 54 L46 10 M-43 74 L18 49',null,3);
-  ink('M25 29 L36 23 L30 34 L38 32 L20 45 L27 36 L20 37Z',cloth);
+  ink('M-54 57L53 8V32L-54 76Z',dye(-46,74,47,19,'#9bb6cb','#ffffff','#fffbe4'));
+  ink('M-49 55L51 9 M-49 74L43 34',null,1.8);
+  ink('M25 29L36 23L30 34L38 32L20 45L27 36L20 37Z',mid);
  }else if(id==='volt'){
-  ink('M-31 -6 L-17 -6 L-11 38 L15 38 L20 -6 L34 -1 L27 40 L43 49 L45 97 L-45 97 L-42 50 L-25 42Z',kit.pants[1],4);
-  ink('M-20 52 L21 51 L20 73 L-20 75Z',kit.pants[0],2);
-  ink('M-15 58 L12 57',null,3,high);
+  ink('M-30 -6H-15L-11 38H15L20 -6H34L29 41L43 49L45 97H-45L-42 50L-25 42Z',cloth(kit.pants),2);
+  ink('M-20 52H21L20 73H-20Z',kit.pants[0],1.6);
  }else if(id==='ember'){
-  ink('M8 16 L36 15 L36 24 L23 24 L36 39 L25 54 L6 49 L7 40 L20 43 L7 29Z',snow,2);
-  ink('M-44 82 Q-12 91 45 83 L46 92 Q8 101 -44 93Z',outline);
-  ink('M-39 89 Q0 96 41 88',null,3,snow);
+  ink('M8 16L36 15L36 24L23 24L36 39L25 54L6 49L7 40L20 43L7 29Z',snow,2);
  }else{
-  ink('M-46 23 L-26 38 L20 29 L45 15 L41 37 L21 56 L-17 61 L-44 50Z',outline);
-  ink('M-36 33 L-17 41 L34 30 L-2 48Z',kit.lens[0]);
+  ink('M-46 23L-26 38L20 29L45 15L41 37L21 56L-17 61L-44 50Z',outline);
+  ink('M-36 33L-17 41L34 30L-2 48Z',kit.lens[0]);
  }
+ ink('M-55 0H55V104H-55Z',dye(0,0,-10,100,'#001c414d','#04103200','#06143a30'));
+ ink('M-49 90Q4 105 50 91',null,1.8,dark);
+ seams('M-49 92Q4 107 50 93 M-45 6Q-29 19 -38 42 M42 1Q30 11 39 52');
  if(!back){
-  ink('M1 0 L5 49 L1 95 M-35 65 L-23 81 M36 60 L22 79',null,3);
-  ink('M7 17 L10 32',null,3,snow);
- }else if(id==='volt'){
-  ink('M-31 21 Q-29 1 11 8 Q33 7 34 29 L36 75 Q26 88 -32 81Z','#36385f',6);
-  ink('M-29 28 L29 25 L29 40 L17 48 L-14 51 L-29 38Z','#605698',3);
-  ink('M-18 17 L-15 68 M15 15 L16 67',null,5,cloth);
-  ink('M-19 53 L-16 60 M16 52 L17 59',null,6,outline);
+  ink('M2 4Q7 38 1 98 M-37 64L-25 83 M36 60L23 81',null,3.8,outline);
+  seams('M2 4Q7 38 1 98','#fffedd');
+  ink('M5 10Q10 38 4 96 M-40 65L-28 83 M39 61L26 82',null,.8,'#d7f6ff');
+  ink('M2 26L2 36 M-35 64L-36 72 M34 60L35 68',null,1.7,'#e1faff');
+  ink('M-34 65L-35 70 M35 61L36 66',null,1,kit.lens[0]);
  }
  g.restore();
- ink('M-39 -2 Q-34 -18 -9 -16 L38 -9 Q46 8 20 24 L-4 30 Q-33 18 -39 -2Z',id==='flare'?kit.lens[0]:dark,5);
- ink('M-34 -4 L-17 11 L20 17 L4 22 L-22 15Z',high);
+ ink('M-40 -2Q-34 -21 -9 -16L38 -9Q44 8 20 23L-3 29Q-33 18 -40 -2Z',dye(0,-10,4,27,dark,outline,dark),3);
+ ink('M-34 -4Q-11 20 20 16L5 22Q-24 16 -34 -4Z',high);
+ ink('M-24 13L-23 27 M22 15L21 29',null,1.3,'#e8ffff');
+ ink('M-24 26L-24 30 M21 29L21 33',null,1.9);
 }
 function panel(type,colors,trim){
- const [cloth,dark,high]=colors;
- ink('M-47 4 Q-49 -14 -12 -15 Q39 -19 48 -4 L41 38 L49 54 L43 56 L46 92 L39 106 Q12 113 -37 106 L-41 91 L-47 76 L-39 70Z',cloth,8);
- ink('M-41 -1 L-14 19 L-27 21 L7 47 L-29 37 L-15 64 L-37 72 L35 92 L37 103 L-34 103 L-35 81 L-40 76 L-34 66Z',dark);
- ink('M-29 -9 Q0 -15 41 -2 L35 27 L25 5 L-3 5 L5 1Z M33 37 L43 52 L18 57Z',high);
+ const [mid,dark,high]=colors;
+ const shape='M-46 5Q-47 -18 -3 -17Q42 -18 47 1L42 34L47 50L43 56L45 90Q47 113 3 111Q-44 111 -41 90L-45 75L-40 68Z';
+ ink(shape,cloth(colors),4.3);
+ ink('M-41 -2Q-40 13 -15 21L-31 16Q-21 34 10 43L-29 34L-15 62L-34 68Q-21 91 30 88L39 104Q-35 115 -36 88L-42 76L-36 69Z',dark);
+ ink('M-31 -8Q-7 -20 36 -5L37 19Q28 0 1 2L17 -2Z M34 36L42 49L15 54Z',high);
+ seams('M-32 7Q-23 72 -30 93 M28 0Q32 17 30 37');
  if(type==='arm'){
-  ink('M-40 38 L41 29 L42 42 L-39 51Z',trim,2);
+  ink('M-41 38L41 29L42 42L-40 51Z',trim,1.25);
+  ink('M-27 21H-14V32H-27Z',outline,1);
+  ink('M-25 28L-20 24L-16 28',null,1.1,trim);
  }else if(type==='elbow'){
-  ink('M-40 79 L41 80 L38 101 L-37 104Z',outline);
-  ink('M-35 85 L37 85',null,4,trim);
+  ink('M-40 76Q-1 86 41 78L38 101L-37 104Z',outline);
+  ink('M-35 85L37 85',null,2.4,trim);
  }else if(type==='cargo'){
-  ink('M-24 36 L31 33 L30 69 L-19 72Z',dark,4);
-  ink('M-24 36 L31 33 L28 42 L-20 48Z',high,3);
-  ink('M-5 41 L11 40',null,4,trim);
+  ink('M-24 36L31 33L30 69L-19 72Z',dye(-24,36,32,70,dark,mid),2.2);
+  ink('M-24 36L31 33L28 42L-20 48Z',high,1.8);
+  ink('M-5 41L9 40',null,2.4,trim);
+  seams('M-20 50L-17 68L26 65L27 46');
  }else{
-  ink('M-41 53 L39 42 M-32 58 L17 53',null,3,high);
-  ink('M-38 78 L38 81 L36 94 L-35 91Z',outline);
+  ink('M-42 49Q8 54 42 39L42 96Q2 120 -39 99Z',dye(-45,0,42,0,'#0d162e',mid,'#16264a'),2.6);
+  ink('M-37 55Q-7 59 33 46 M-37 92L38 88',null,1.4,high);
+  for(const y of [59,87]){
+   g.save();g.translate(0,y);
+   ink('M-38 0L39 -5L39 5L-38 9Z',outline,1);
+   ink('M20 -4L36 -5L36 5L20 6Z',dye(20,-4,36,5,'#667d96','#dae6ed','#435877'),1.8);
+   ink('M24 -1L32 -2L32 2L24 3Z',outline);
+   ink('M-35 3L-9 1',null,1.1,'#9db0c9');
+   g.restore();
+  }
  }
 }
-// The rig and its ribbons always share the camera transform.
 function deckLift(r){return .15*Math.abs(sin(r))+.02}
 // Local +j is the skier's left on BOTH skis, even after an orbit. A left
 // turn loads the same pair of edges rather than the two inside edges.

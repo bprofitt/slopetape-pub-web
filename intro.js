@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-import {colors, duration, paintScene} from './intro-scene.js';
+import {colors, duration, paintScene} from './intro-scene.js?v=2';
 
 let active=false;
 
@@ -77,8 +77,11 @@ export async function playIntro({ski=false,id='tide',logo='assets/slopetape-logo
       slowFrames=0;
      }
     }
+    const opening=stamp==null;
     stamp=now;
     try{draw()}catch(error){console.warn('Opening animation unavailable',error);return resolve()}
+    // Exclude the one-time landscape generation from the animation clock.
+    if(opening)stamp=performance.now();
     if(seconds>=duration)resolve();
     else animation=requestAnimationFrame(tick);
    }

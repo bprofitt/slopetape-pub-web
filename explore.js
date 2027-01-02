@@ -1,5 +1,5 @@
 // Public, memory-only edition. All interactive views use bundled examples.
-import {playIntro} from './intro.js';
+import {playIntro} from './intro.js?v=2';
 import {mountGear} from './gear.js?v=1';
 import {createMap} from './explore-map.js?v=days2';
 import {mountBreakdown,sampleDay} from './run-breakdown.js?v=1';
