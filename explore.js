@@ -1,7 +1,7 @@
 // Public, memory-only edition. All interactive views use bundled examples.
-import {playIntro} from './intro.js?v=3';
+import {playIntro} from './intro.js?v=4';
 import {mountGear} from './gear.js?v=1';
-import {createMap} from './explore-map.js?v=days2';
+import {createMap} from './explore-map.js?v=recorded1';
 import {mountBreakdown,sampleDay} from './run-breakdown.js?v=1';
 import {readings,previewItem,sampleDate,clock} from './ride-day.js?v=1';
 
@@ -56,7 +56,7 @@ const views = {replay:'Replay',turns:'Turns',heatmap:'Heatmap',friends:'Friends'
 const state = {
   tab:'replay', ride:'field', selected:'board', outfit:'tide',
   run:1, stats:'run', friendsView:'meet', item:'day', recipient:'',
-  layer:'traffic',focus:'resort',line:false,friends:true,pin:false,
+  source:'group',layer:'traffic',focus:'resort',line:false,friends:true,pin:false,
   rival:'Mika',align:false,vsSport:'snowboard',
 };
 const gear=mountGear($('gearDemo'),{
@@ -236,6 +236,7 @@ function detail() {
     ${action('Replay all three turns','linked')}`;
   if(state.tab==='heatmap') return `
     ${heading('Simulated activity','Piste heatmap')}
+    <label class="pick">Source<select id="mapSource">${selectOptions({group:'Group map',run:'My run',legacy:'Traffic only'},state.source)}</select></label>
     <label class="pick">Area<select id="focus">${selectOptions({resort:'Spitzingsee',sutten:'Sutten-Talabfahrt',stumpfling:'Stümpfling-Talabfahrt'},state.focus)}</select></label>
     ${choices({traffic:'Traffic',speed:'Speed',stops:'Stops'},state.layer,'layer')}
     ${switchRow('showLine','Overlay my run',state.line)}
@@ -325,7 +326,7 @@ function updateMap() {
     $('mapKey').innerHTML=ghost?colorLabel('Simulated ghost · Run 1','mint'):
       '<span>Fewer riders</span><span class="scale traffic"></span><span>More riders</span>';
     atlas?.set({mode:ghost?'ghost':'heatmap',focus:ghost?'sutten':'resort',layer:'traffic',
-      line:false,ghost:ghost?dayCache.get(state.selected)?.ghost:null});
+      line:false,source:'group',ghost:ghost?dayCache.get(state.selected)?.ghost:null});
     return;
   }
   const legend={
@@ -333,6 +334,13 @@ function updateMap() {
     speed:['Slower','Faster','Compare relative speeds along the piste. Colour reflects the simulated rides, not a recommended speed.'],
     stops:['Fewer stops','More stops','Pink clusters show where the simulated riders stopped. Zoom in to separate nearby pistes.']
   }[state.layer];
+  if(state.source==='run'&&state.layer==='traffic')
+    legend.splice(0,3,'One pass','More passes','Gold traces your simulated passes. Choose another area to inspect a different descent.');
+  if(state.source==='legacy')legend[2]='Traffic only. This older group map has no shared speeds or stops.';
+  for(const b of all('[data-layer]')){
+    b.disabled=state.source==='legacy'&&b.dataset.layer!=='traffic';
+    pressed(b,b.dataset.layer===state.layer);
+  }
   $('mapKey').innerHTML=preview?'Sample locations stay off the day card':people ?
     '<span>Spitzingsee</span><span>Sample positions only</span>':
     `<span>${legend[0]}</span><span class="scale ${state.layer}"></span><span>${legend[1]}</span>`;
@@ -341,7 +349,7 @@ function updateMap() {
   }
   if($('mapNote')) $('mapNote').textContent=legend[2];
   atlas?.set({
-    mode:state.tab,focus:people?'resort':state.focus,layer:state.layer,
+    mode:state.tab,source:state.source,focus:people?'resort':state.focus,layer:state.layer,
     line:!people&&state.line,friends:people&&state.friends,pin:people&&!preview&&state.pin,
   });
 }
@@ -550,7 +558,7 @@ const steps=[
     state:{vsSport:'alpine_ski',rival:'Mika',align:false},position:.38,rate:2,auto:true,
     midway(){setOpponent('Mika',true)}},
   {name:'The popular line',text:'Brighter paths have more riders. See how your line in teal compares on Sutten.',tab:'heatmap',
-    state:{focus:'resort',line:false,layer:'traffic'},
+    state:{focus:'resort',line:false,layer:'traffic',source:'group'},
     midway(){state.focus=$('focus').value='sutten';state.line=$('showLine').checked=true;updateMap()}},
   {name:'Meet at the lift',text:'Find Mika and Alex and choose a place to meet. Everyone on this map is simulated.',tab:'friends',
     state:{friendsView:'meet',friends:true,pin:false},
@@ -726,7 +734,7 @@ $('app').addEventListener('click',e=>{
         state.rival=state.recipient==='Alex'?'Alex':'Mika';
         state.vsSport=state.selected==='skis'?'alpine_ski':'snowboard';
       }
-      if(a.go==='heatmap')Object.assign(state,{focus:'resort',line:false,layer:'traffic'});
+      if(a.go==='heatmap')Object.assign(state,{focus:'resort',line:false,layer:'traffic',source:'group'});
     }
     if(a.go==='breakdown'){if(!sheet.hidden)focusSheet();return}
     if(a.go==='tools'){
@@ -811,6 +819,10 @@ $('app').addEventListener('change',e=>{
   if(id==='clip')selectRide(value);
   if(['ribbon','plane','guides','trail','showRider','pistes','lifts','snowMesh','routeLineLayer','contours'].includes(id))api?.layer(id,checked);
   if(id==='outfit'){state.outfit=value;api?.outfit(value)}
+  if(id==='mapSource'){
+    state.source=value;
+    if(value==='legacy')state.layer='traffic';
+  }
   if(id==='focus')state.focus=value;
   if(id==='showLine')state.line=checked;
   if(id==='showFriends')state.friends=checked;

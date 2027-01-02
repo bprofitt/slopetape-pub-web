@@ -178,6 +178,33 @@ function panel(type,colors,trim){
   }
  }
 }
+function mitten(kit,side,pose){
+ const [mid,dark,high]=kit.pants;
+ g.save();g.scale(side,1);
+ // The glove opens on the wind-up. Separate the fingers and put the
+ // contrasting leather pads along the striking edge of the palm.
+ const spread=side<0?pose.lift*pose.wind:0;
+ const palm='M-39 -8L35 -7L43 14Q77 38 62 56Q57 64 44 58L43 71Q44 101 15 105L-26 99Q-53 93 -46 53Z';
+ ink(palm,dye(-42,2,43,78,high,dark,'#1a263e'),6);
+ ink('M-34 34L14 23L32 44L23 73L-30 65Z',cloth(kit.pants),2);
+ ink('M32 13L23 33L44 56L50 49M-39 39L-24 62L-29 92',null,2.7,'#acccf483');
+ ink('M-41 -8L34 -7L40 10L-40 16Z',outline,4);
+ ink('M-34 2L27 0L29 5L-34 10Z',kit.shell[0]);
+ ink('M-32 31L1 27L13 43L-22 49Z',high);
+ ink('M-24 38L-12 33L-16 39L-7 38L-20 45L-16 38Z',outline);
+ seams('M-28 53L25 46M-34 22L20 16');
+ for(let i=0;i<4;i++){
+  g.save();
+  g.translate(-34+i*21,60+4*Math.abs(i-2));
+  g.rotate((i-1.5)*.084*spread);
+  g.scale(.94,.68+.23*spread+.15*Math.sin(i));
+  ink('M-9 0L10 1L11 38C11 56 -10 57 -10 39Z',dye(-9,0,9,38,mid,dark,'#0c182f'),2.6);
+  ink('M-5 5L4 5L6 15L-5 15Z',high);
+  ink('M-6 21L6 21',null,2,'#ceddf865');
+  g.restore();
+ }
+ g.restore();
+}
 function deckLift(r){return .15*Math.abs(sin(r))+.02}
 // Local +j is the skier's left on BOTH skis, even after an orbit. A left
 // turn loads the same pair of edges rather than the two inside edges.
@@ -294,13 +321,52 @@ function snowboardRig(flex,balance,bend,mountain){
 }
 // Adapt the replay rig to a stationary launch pose. Get mount points from
 // the very same moving joints used to paint the boot cuffs and jacket.
-export function figure(ctx,{proj,angle,pitch,unit},ski,bend,id){
+export function figure(ctx,{proj,angle,pitch,unit},ski,bend,id,pose){
  const kit=wardrobe[id]||wardrobe.tide;
  const heading=ski?-90:0, roll=0, rad=pi/180, v={color:'#17fddd'};
  const P=([i,j,k])=>ski?[j,-i,k]:[i,j,k];
  const screen=point=>proj(P(point)),depth=p=>screen(p).depth;
  const layers=[],flex=.065*bend;
- const {hip,neck,head,limbs}=ski?alpineRig(flex,0):snowboardRig(flex,0,bend,true);
+ const {hip,neck,head,limbs:rest}=ski?alpineRig(flex,0):snowboardRig(flex,0,bend,true);
+ // Work in the same camera-independent world space for skiers and riders.
+ // Position the elbow on the intersection of two spheres, preserving segment
+ // lengths as the free glove swings across the chest towards the first watch.
+ const local=([i,j,k])=>ski?[-j,i,k]:[i,j,k];
+ const add=(a,b,k=1)=>a.map((x,j)=>x+b[j]*k);
+ const sub=(a,b)=>add(a,b,-1);
+ const lerp=(a,b,t)=>add(a,sub(b,a),t);
+ function arms(d){
+  const chain=rest(d);
+  const {lift,wind,strike,follow,recoil}=pose;
+  if(!lift)return chain;
+  const root=P(neck),shoulder=P(chain.shoulder);
+  let desired,glove;
+  if(d===1){
+   desired=add(root,[.18+.118*recoil,-.27+.047*recoil,-.122-.16*recoil]);
+   glove=[-.103+.065*recoil,-.028,.065-.16*recoil];
+  }else{
+   const cocked=lerp([-.38,-.27,-.23],[-.47,-.28,.101],wind);
+   const swung=lerp(lerp(cocked,[.049,-.383,-.046],strike),[.179,-.31,-.23],follow);
+   desired=add(root,swung);
+   glove=lerp(lerp([-.065,-.047,-.1],[.086,-.035,.119],wind),[.158,-.011,-.085],strike);
+  }
+  const wrist=lerp(P(chain.wrist),desired,lift);
+  const hand=add(wrist,lerp(P(sub(chain.hand,chain.wrist)),glove,lift));
+  const arm=sub(wrist,shoulder),distance=Math.hypot(...arm);
+  const upper=Math.hypot(...sub(chain.shoulder,chain.elbow));
+  const lower=Math.hypot(...sub(chain.wrist,chain.elbow));
+  const u=(distance*distance+upper*upper-lower*lower)/(2*distance);
+  const centre=add(shoulder,arm,u/distance);
+  const hint=lerp(sub(P(chain.elbow),shoulder),[.25*d,-.05,-.27],lift);
+  const axial=hint.reduce((n,k,j)=>n+k*arm[j],0)/(distance*distance);
+  const radial=add(hint,arm,-axial);
+  const length=Math.sqrt(Math.max(0,upper*upper-u*u));
+  const elbow=add(centre,radial,length/Math.max(.0001,Math.hypot(...radial)));
+  return {...chain,wrist:local(wrist),hand:local(hand),elbow:local(elbow)};
+ }
+ const left=arms(-1),right=arms(1),limbs=d=>d===1?right:left;
+ const cuff=add(P(right.wrist),[.005,-.07,.008]);
+ const palm=lerp(P(left.wrist),P(left.hand),.82);
  function mount(a,b,f,offset){
   const pt=P(a.map((x,i)=>x+(b[i]-x)*f));
   pt[1]-=offset;
@@ -311,7 +377,7 @@ export function figure(ctx,{proj,angle,pitch,unit},ski,bend,id){
   return mount(ankle,knee,.34,.089);
  });
  mounts.push(mount(hip,neck,.63,.159));
- return {mounts,draw:paintRider};
+ return {mounts,cuff,palm,head:P(head),draw:paintRider};
  function paintRider(){
  g=ctx;
  g.save();g.lineCap='round';g.lineJoin='round';
@@ -325,7 +391,7 @@ export function figure(ctx,{proj,angle,pitch,unit},ski,bend,id){
  const up=clamp(sin(pitch),0,1);
  const view=heading*rad+angle;
  const bodyBack=sin(view-(ski?0:1.11))>0;
- const look=view-(ski?0:.72),turn=cos(look),face=-sin(look);
+ const look=view-(ski?0:.72),gaze=look+pose.lift*(-pi/2+.24*pose.nod-look),turn=cos(gaze),face=-sin(gaze);
  function panelAt(A,B,breadth,paint){
   const [u,v]=screen(A),[m,n]=screen(B),w=breadth*unit;
   // Limit foreshortening at end-on joints to represent the round cross-section.
@@ -344,8 +410,8 @@ export function figure(ctx,{proj,angle,pitch,unit},ski,bend,id){
   const {foot,heel,toe,ankle,knee,joint,shoulder,elbow,wrist,hand}=limbs(d);
   if(ski){
    alpineSki(screen,unit,foot,kit,v.color,roll*rad);
-   const tip=poleTip(hand,d,roll*rad);
-   layers.push({z:.5*(depth(hand)+depth(tip)),paint:()=>skiPole(screen,unit,hand,tip,kit)});
+   const grip=rest(d).hand,tip=poleTip(grip,d,roll*rad);
+   layers.push({z:.5*(depth(grip)+depth(tip)),paint:()=>skiPole(screen,unit,grip,tip,kit)});
   }
   const tint=id==='ember'?[snow,'#a5bacd','#ffffff']:kit.shell;
   // Retain a visible ink edge between the boots, deck and instrument plane.
@@ -363,11 +429,7 @@ export function figure(ctx,{proj,angle,pitch,unit},ski,bend,id){
   panelAt(joint,knee,.247,()=>panel('cargo',kit.pants,kit.shell[0]));
   panelAt(shoulder,elbow,.215,()=>panel('arm',tint,id==='ember'?kit.shell[0]:snow));
   panelAt(elbow,wrist,.18,()=>panel('elbow',tint,cuff));
-  panelAt(wrist,hand,.148,()=>{
-   ink('M-42 -9 L29 -7 L55 28 Q59 44 43 55 L40 84 Q13 118 -36 98 Q-53 53 -42 -9Z','#222940',8);
-   ink('M-34 29 L19 26 L32 53 L-36 59Z',kit.pants[2]);
-   ink('M-26 3 L29 6',null,8,kit.shell[0]);
-  });
+  panelAt(wrist,hand,.148,()=>mitten(kit,d,pose));
  }
  // A rear scarf has a fixed root at the neck and follows the jacket's motion.
  if(id==='flare'){
@@ -381,7 +443,7 @@ export function figure(ctx,{proj,angle,pitch,unit},ski,bend,id){
  panelAt(neck,hip,id==='tide'?.5:.456,()=>coat(id,kit,bodyBack));
  layers.sort((a,b)=>b.z-a.z).forEach(layer=>layer.paint());
  const [hx,hy]=screen(head),[cx,cy]=screen(hip);
- at(head,.342,()=>helmet(id,kit,turn,face,up),clamp(Math.atan2(hx-cx,cy-hy)*.39,-.4,.4));
+ at(head,.342,()=>helmet(id,kit,turn,face,up+.59*pose.nod),clamp(Math.atan2(hx-cx,cy-hy)*.39+.24*pose.nod-.16*pose.wind+.27*pose.follow,-.46,.46));
  g.restore();
  }
 }

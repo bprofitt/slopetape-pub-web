@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-import {colors, duration, paintScene} from './intro-scene.js?v=3';
+import {colors, cues, duration, paintScene} from './intro-scene.js?v=4';
 
 let active=false;
 
@@ -18,15 +18,15 @@ export async function playIntro({ski=false,id='tide',logo='assets/slopetape-logo
     <button type="button" autofocus class="introSkip">Skip intro</button></div>
   </div>
   <div class="introTitle" aria-hidden="true"><span></span><strong></strong></div>
-  <p>Two watches on the boots track each leg. An optional third watch on the chest tracks the upper body.</p>
+  <p>A watch flies to the rider’s wrist. The rider swats it down to the boot. Two watches on the boots track each leg. An optional third watch on the chest tracks the upper body.</p>
   <div class="introTime" aria-hidden="true"></div>`;
  const find=key=>modal.querySelector(key);
  find('img').src=logo;
  const canvas=find('canvas'),c=canvas.getContext('2d',{alpha:false});
  const title=find('.introTitle'),bar=find('.introTime'),pause=find('.introPause');
- const cues=[0,2.32,3.51,4.64,6.03];
  const captions=[
   ['SlopeTape  /  Setup','Two boots. One rider.'],
+  ['01  /  First try','On the wrist?'],
   ['01  /  Boot',ski?'Left ski':'Front foot'],
   ['02  /  Boot',ski?'Right ski':'Rear foot'],
   ['03  /  Optional','Chest'],
@@ -58,12 +58,13 @@ export async function playIntro({ski=false,id='tide',logo='assets/slopetape-logo
     // both use elapsed scene time so pause and resume freeze the lettering.
     const slide=Math.min(1,(seconds-cues[next])/.29);
     const offset=-116*(1-slide)**3+7*Math.sin(slide*Math.PI);
+    title.hidden=seconds>=3&&seconds<3.67;
     title.style.setProperty('--offset',offset+'%');
     if(stage!==next){
      stage=next;
      title.firstElementChild.textContent=captions[stage][0];
      title.lastElementChild.textContent=captions[stage][1];
-     title.style.setProperty('--tone',colors[stage-1]||'#24f7d8');
+     title.style.setProperty('--tone',stage===1?'#ffbd50':colors[stage-2]||'#24f7d8');
     }
     bar.style.transform='scaleX('+seconds/duration+')';
     if(seconds>duration-.37){

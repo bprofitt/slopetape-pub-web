@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="gear.css?v=1">
   <link rel="stylesheet" href="run-breakdown.css?v=1">
   <link rel="stylesheet" href="review-tools.css?v=2">
-  <link rel="stylesheet" href="intro.css?v=3">
+  <link rel="stylesheet" href="intro.css?v=4">
   <link rel="stylesheet" href="recorder-tour.css?v=1">
   <script defer src="assets/field-motion.js"></script>
   <script defer src="turns.js"></script>
@@ -33,7 +33,7 @@
   <script type="module" src="review-tools.js?v=2"></script>
   <script type="module" src="mount-demo.js?v=1"></script>
   <script defer src="recorder-tour.js?v=1"></script>
-  <script type="module" src="examples-intro.js?v=3"></script>
+  <script type="module" src="examples-intro.js?v=4"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -205,7 +205,7 @@
           </div>
           <div>
           <details><summary>Where can I replay the three-watch intro?</summary>
-            <p>Choose <strong>Play intro</strong> in <a href="#watches">Watch recorder</a>. See how the two boot watches and optional chest watch fit, then try the replay.</p>
+            <p>Choose <strong>Play intro</strong> in <a href="#watches">Watch recorder</a>. Watch the first sensor try the rider’s wrist. A quick swat sends it to the front boot. The second boot and optional chest watch follow, then the descent begins.</p>
             <p>In the web app, open <strong>Sessions</strong>. On Android and iOS, find <strong>Sutten in 3D</strong> in the <strong>Mountain Replay</strong> card on <strong>Today</strong>. On Linux, open <strong>Today</strong> or <strong>Sessions</strong>. Choose <strong>Play intro</strong> or go straight to <strong>Explore demo</strong>. The three simulated runs for each sport stay separate from your own rides.</p>
             <p>If the web app still shows an older demo, open it online and choose <strong>Sessions → Check for updates</strong>. Choose <strong>Update ready · Reload</strong> when the download finishes.</p>
           </details>
@@ -708,7 +708,15 @@
           </details>
           <h3 id="heatmap">Where did other riders go?</h3>
           <p><a href="./#heatmap">Open the Spitzingsee heatmap</a> and choose Sutten or Stümpfling. Gold lines show the busiest routes. Switch to <b>Speed</b> for relative speeds or <b>Stops</b> for pink clusters. Use <b>Overlay my run</b> to compare a sample line in teal.</p>
-          <p>Try <b>Heatmap</b> inside the Sutten demo on any device. The tracks and friend positions are simulated. For your own data, switch to <b>My maps</b> in Heatmap or Pistes and open a shared map or build one from GPX files shared with permission.</p>
+          <p>In the demo, switch <b>Source</b> between a group and a single run. Try the traffic-only example to see what an older shared file contains. Tracks and friend positions in these examples are simulated.</p>
+          <h3>Where did I slow down?</h3>
+          <p>Open <b>Heatmap → My maps</b> in the web app or <b>Community → Pistes → My maps</b> in the companion apps. Pick your recorded run under <b>Source</b>. Traffic counts your own passes. With timed GPS, Speed shows median speed bands and Stops marks pauses below 1 m/s lasting at least five seconds. A gap in GPS coverage can leave a section blank.</p>
+          <p>Open a group map and turn on <b>Overlay my run</b> to compare your line. The overlay and its start and finish stay on your device. If a review has no geographic reference, open the original GPX for terrain and friends. Away from known terrain the app shows a north-up grid.</p>
+          <details><summary>What can my friends see?</summary>
+            <p>Group maps start with traffic only. Include speed bands and stops only if everyone agrees. Each metric requires at least three contributing riders in the same cell. A file with traffic alone cannot show speeds or stops.</p>
+            <p>Live pooling is separate. If you also opt in to sharing speed and stops while pooling, connected group members receive your individual bands and stop flags. You can turn pooling off in Friends. Location and meeting pins always have their own controls.</p>
+          </details>
+          <p>Use <b>Find friends on this map</b> to check positions and pins already shared with you.</p>
           <details>
             <summary>Which tracks show up?</summary>
             <p>Group each rider’s tracks together. The app processes the files locally and shows only sections covered by at least three contributor groups. Remove home locations and private stretches before sharing. A bright line can include a lift or a walk. It tells you nothing about access or snow conditions.</p>
@@ -722,7 +730,7 @@
         <figure>
           <div class="phone-pair">
             <a href="screens/web-replay.png?v=atlas" aria-label="Enlarge the web replay screenshot"><img src="screens/web-replay.png?v=atlas" alt="Web app following a simulated snowboarder down Sutten with playback and turn controls" width="393" height="852" loading="lazy"></a>
-            <a href="screens/web-heatmap.png?v=atlas" aria-label="Enlarge the rider heatmap screenshot"><img src="screens/web-heatmap.png?v=atlas" alt="Web app showing simulated traffic in gold over the shaded pistes at Spitzingsee" width="393" height="852" loading="lazy"></a>
+            <a href="screens/web-heatmap.png?v=glove" aria-label="Enlarge the rider heatmap screenshot"><img src="screens/web-heatmap.png?v=glove" alt="Web app showing simulated traffic in gold over the shaded pistes at Spitzingsee" width="393" height="852" loading="lazy"></a>
           </div>
           <figcaption>Web app screenshots · Simulated run and rider heatmap. Select either screen to enlarge it.</figcaption>
         </figure>

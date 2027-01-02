@@ -2,7 +2,7 @@
 // Pistes: © OpenStreetMap contributors, ODbL. Positions are local metres.
 // Every track, stop, speed band and rider position below is illustrative.
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
-const views = {
+export const views = {
   resort: [2420, 1570, 3880, 2010],
   sutten: [1600, 1705, 2260, 1030],
   stumpfling: [3250, 1450, 1950, 900],
@@ -16,14 +16,23 @@ const people = [
   ['Alex', 3260, 1377, '#acbfff'],
 ];
 
-function relief(data) {
+// The recorder stores custom meshes in the same 400 by 300 frame as DGM1,
+// with all three axes scaled together. Missing samples stay transparent.
+export function relief(data, factor = 1) {
   // Resample the 10 m terrain once. The contours and light use the same height
   // field as the descent. Fade into the background at the data boundary.
   const image = document.createElement('canvas');
   const w = image.width = 1200, h = image.height = 900;
   const g = image.getContext('2d'), pixels = g.createImageData(w, h);
-  const bytes = new DataView(data);
-  const z = Float32Array.from({ length: 400 * 300 }, (_, i) => bytes.getUint16(i * 2, true) / 10);
+  const bytes = ArrayBuffer.isView(data) ? null : new DataView(data);
+  const z = Float32Array.from({ length: 400 * 300 }, (_, i) =>
+    (bytes ? bytes.getUint16(i * 2, true) : data[i]) / 10);
+  let reference = 1100;
+  if (!bytes) {
+    let count = 0, sum = 0;
+    for (const n of z) if (Number.isFinite(n)) { sum += n; count++; }
+    reference = count ? sum / count * factor : 0;
+  }
   for (let y = 0; y < h; y++) {
     const v = clamp((y - 1) / 3, 0, 298.999), j = Math.floor(v), b = v - j;
     for (let x = 0; x < w; x++) {
@@ -31,14 +40,15 @@ function relief(data) {
       const k = i + j * 400;
       const north = z[k] * (1 - a) + z[k + 1] * a;
       const south = z[k + 400] * (1 - a) + z[k + 401] * a;
-      const height = north * (1 - b) + south * b;
+      const height = (north * (1 - b) + south * b) * factor;
+      if (!Number.isFinite(height)) continue;
       const dx = (z[k + 1] - z[k]) * (1 - b) + (z[k + 401] - z[k + 400]) * b;
       const dy = south - north;
       const slope = Math.sqrt(dx * dx + dy * dy);
       const light = clamp((dx + dy + 6) / Math.sqrt(100 + slope * slope * 2), 0, 1);
       const band = Math.round(height / 30);
       const contour = Math.max(0, 1 - Math.abs(height - 30 * band) / (0.25 + 0.51 * slope));
-      const shade = light * 0.85 + (height - 1100) / 1300 + contour * (band % 5 ? .52 : .82);
+      const shade = light * 0.85 + clamp((height - reference) / 1300, -.45, .55) + contour * (band % 5 ? .52 : .82);
       const p = (y * w + x) * 4;
       pixels.data[p] = 4 + shade * 20;
       pixels.data[p + 1] = 11 + shade * 36;
@@ -50,7 +60,7 @@ function relief(data) {
   return image;
 }
 
-function track(points, seed = 0) {
+export function track(points, seed = 0) {
   const path = new Path2D();
   path.moveTo(...points[0]);
   for (let i = 1; i < points.length; i++) {
@@ -68,6 +78,126 @@ function track(points, seed = 0) {
   }
   return path;
 }
+
+function dot(g, cx, cy, r, color) {
+  g.fillStyle = color;
+  g.beginPath();
+  g.arc(cx, cy, r, 0, 2 * Math.PI);
+  g.fill();
+}
+
+export function mapTrails(g, scale, lifts, pistes) {
+  function stroke(path, color, width) {
+    g.strokeStyle = color;
+    g.lineWidth = width / scale;
+    g.stroke(path);
+  }
+  g.setLineDash([4 / scale, 4 / scale]);
+  for (const lift of lifts) stroke(lift.path, '#cad7ff92', 1);
+  g.setLineDash([]);
+  for (const { points } of lifts) {
+    for (const [a, b] of [points[0], points.at(-1)]) {
+      g.fillStyle = '#bcd0ed';
+      g.fillRect(a - 2 / scale, b - 2 / scale, 4 / scale, 4 / scale);
+    }
+  }
+  for (const { path } of pistes) stroke(path, '#9bbcde80', 1.5);
+}
+
+export function stopGlow(g, a, b, radius) {
+  const halo = g.createRadialGradient(a, b, 0, a, b, radius);
+  halo.addColorStop(0, '#fff0d6');
+  halo.addColorStop(.15, '#ff95b7');
+  halo.addColorStop(.45, '#ff378aaa');
+  halo.addColorStop(1, '#ff259900');
+  dot(g, a, b, radius, halo);
+}
+
+export const spitzingLabels = [
+  ['Stümpfling', 2450, 1535, 16],
+  ['Sutten', 1215, 1850, -19],
+  ['Roßkopf', 2919, 1975, 19],
+  ['Dreitannenhang', 2790, 854, -17],
+  ['Nordhang', 2050, 1196, -16],
+  ['Grünsee-Abfahrt', 3680, 2225, -17],
+  ['Osthang', 2740, 1377, -16],
+  ['Kurvenlift', 3500, 1080, -17],
+  ['Suttenbahn', 1560, 1795, 20],
+  ['Stümpflingbahn', 3400, 1460, 19],
+];
+
+export function mapLabels(g, w, h, markers, places, scale, barMetres) {
+  const boxes = [[w - 60, 0, w, 157], [0, h - 54, 100, h], [w - 55, h - 70, w, h]];
+  function available(left, top, right, bottom) {
+    if (left < 4 || top < 4 || right > w - 4 || bottom > h - 20) return false;
+    if (boxes.some(([l, t, r, b]) => left < r && right > l && top < b && bottom > t)) return false;
+    boxes.push([left, top, right, bottom]);
+    return true;
+  }
+  const font = '"Space Grotesk",sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  if (markers.length) {
+    g.font = '700 12px ' + font;
+    for (const [name, px, py, color, dir = 1, nudge = 0] of markers) {
+      if (px < 0 || px > w || py < 0 || py > h) continue;
+      const half = g.measureText(name).width / 2 + 9;
+      dot(g, px, py, 18, color + '2a');
+      dot(g, px, py, 8, '#10182d');
+      dot(g, px, py, 5, color);
+      for (const offset of [26 * dir, -26 * dir, 60 * dir, -60 * dir]) {
+        const cx = clamp(px + nudge, half + 8, w - half - 8), cy = py + offset;
+        if (!available(cx - half - 3, cy - 14, cx + half + 3, cy + 14)) continue;
+        g.strokeStyle = color;
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.moveTo(px, py);
+        g.lineTo(cx, cy);
+        g.stroke();
+        g.beginPath();
+        if (g.roundRect) g.roundRect(cx - half, cy - 11, half * 2, 22, 6);
+        else g.rect(cx - half, cy - 11, half * 2, 22);
+        g.fillStyle = color;
+        g.fill();
+        g.fillStyle = '#09152b';
+        g.fillText(name, cx, cy + .5);
+        break;
+      }
+    }
+  }
+  for (const [label, px, py, dy] of places) {
+    const lift = /bahn|lift/.test(label);
+    g.font = (lift ? '400 11px ' : '700 12px ') + font;
+    const half = g.measureText(label).width / 2 + 4;
+    if (!available(px - half, py + dy - 10, px + half, py + dy + 10)) continue;
+    g.lineWidth = 4;
+    g.strokeStyle = '#071126cc';
+    g.strokeText(label, px, py + dy);
+    g.fillStyle = lift ? '#b9c9de' : '#f2f6ff';
+    g.fillText(label, px, py + dy);
+  }
+  if (scale) {
+    const distance = barMetres || [500, 250, 100, 50, 25, 10].find(d => d * scale < 85) || 10;
+    g.fillStyle = '#d7e4f7';
+    g.textAlign = 'left';
+    g.font = '700 11px ' + font;
+    g.fillText(distance >= 1000 ? distance / 1000 + ' km' : Number(distance.toPrecision(3)) + ' m', 15, h - 39);
+    g.fillRect(15, h - 29, distance * scale, 1.5);
+    for (const a of [15, 15 + distance * scale]) g.fillRect(a, h - 33, 1.5, 5);
+  }
+  g.font = '700 11px ' + font;
+  g.textAlign = 'center';
+  dot(g, w - 27, h - 46, 22, '#091327bf');
+  g.fillStyle = '#d7e4f7';
+  g.fillText('N', w - 27, h - 57);
+  g.beginPath();
+  g.moveTo(w - 27, h - 48);
+  g.lineTo(w - 21, h - 30);
+  g.lineTo(w - 27, h - 34);
+  g.lineTo(w - 33, h - 30);
+  g.fill();
+}
+
 
 export async function createMap(canvas) {
   const load = async (path, method) => {
@@ -99,29 +229,18 @@ export async function createMap(canvas) {
     g.lineWidth = width / scale;
     g.stroke(path);
   }
-  function dot(cx, cy, r, color) {
-    g.fillStyle = color;
-    g.beginPath();
-    g.arc(cx, cy, r, 0, 2 * Math.PI);
-    g.fill();
-  }
   function trails() {
     // All paths here are in metres. Clamp widths in display pixels.
     const width = clamp(scale * 14, 2, 7);
-    g.setLineDash([4 / scale, 4 / scale]);
-    for (const lift of lifts) stroke(lift.path, '#cad7ff92', 1);
-    g.setLineDash([]);
-    for (const { points } of lifts) {
-      for (const [a, b] of [points[0], points.at(-1)]) {
-        g.fillStyle = '#bcd0ed';
-        g.fillRect(a - 2 / scale, b - 2 / scale, 4 / scale, 4 / scale);
-      }
-    }
-    for (const { path } of pistes) stroke(path, '#9bbcde80', 1.5);
+    mapTrails(g, scale, lifts, pistes);
+    // A single illustrative descent uses the same piste as the sample line.
+    const run = rides[state.focus === 'stumpfling' ? 1 : 0];
+    const solo = state.source === 'run';
     if (state.mode === 'heatmap' && state.layer !== 'stops') {
       const traffic = state.layer === 'traffic';
-      for (const route of pistes) {
-        const { path, intensity, threads, points } = route;
+      for (const route of solo ? [run] : pistes) {
+        const {intensity, threads, points} = route;
+        const path = solo ? threads[2] : route.path;
         const gradient = g.createLinearGradient(...points[0], ...points.at(-1));
         const colors = traffic
           ? ['#ffbe31', '#fff8a0', '#ffbb2a', '#fff390', '#ff921d']
@@ -134,19 +253,15 @@ export async function createMap(canvas) {
         stroke(path, halo + '51', width * 2);
         stroke(path, gradient, width * .62);
         g.globalAlpha = .46 * intensity;
-        for (const thread of threads) stroke(thread, gradient, .92);
+        if (!solo) for (const thread of threads) stroke(thread, gradient, .92);
       }
       g.globalAlpha = 1;
     }
     if (state.mode === 'heatmap' && state.layer === 'stops') {
-      for (const [a, b] of stops) {
+      const pauses = [.26,.72].map(t=>run.points[Math.floor((run.points.length-1)*t)]);
+      for (const [a, b] of solo ? pauses : stops) {
         const radius = (8 + 14 * Math.abs(Math.sin(a * .13))) * Math.sqrt(zoom) / scale;
-        const halo = g.createRadialGradient(a, b, 0, a, b, radius);
-        halo.addColorStop(0, '#fff0d6');
-        halo.addColorStop(.15, '#ff95b7');
-        halo.addColorStop(.45, '#ff378aaa');
-        halo.addColorStop(1, '#ff259900');
-        dot(a, b, radius, halo);
+        stopGlow(g, a, b, radius);
       }
     }
     if (state.mode === 'ghost' && state.ghost) {
@@ -154,106 +269,32 @@ export async function createMap(canvas) {
       stroke(path, '#0f273c', 7);
       stroke(path, '#4cffe5', 3);
       for (const [a,b] of [state.ghost[0],state.ghost.at(-1)]) {
-        dot(a,b,7/scale,'#0f273c');
-        dot(a,b,4/scale,'#4cffe5');
+        dot(g, a,b,7/scale,'#0f273c');
+        dot(g, a,b,4/scale,'#4cffe5');
       }
     }
     if (state.line) {
-      const line = rides[state.focus === 'stumpfling' ? 1 : 0];
+      const line = run;
       stroke(line.threads[2], '#0a2941', 4.8);
       stroke(line.threads[2], '#4cffe5', 2.4);
       for (const [a, b] of [line.points[0], line.points.at(-1)]) {
-        dot(a, b, 6 / scale, '#102137');
-        dot(a, b, 4 / scale, '#4cffe5');
+        dot(g, a, b, 6 / scale, '#102137');
+        dot(g, a, b, 4 / scale, '#4cffe5');
       }
     }
   }
 
   function labels() {
-    const boxes = [[w - 60, 0, w, 157], [0, h - 54, 100, h], [w - 55, h - 70, w, h]];
-    function available(left, top, right, bottom) {
-      if (left < 4 || top < 4 || right > w - 4 || bottom > h - 20) return false;
-      if (boxes.some(([l, t, r, b]) => left < r && right > l && top < b && bottom > t)) return false;
-      boxes.push([left, top, right, bottom]);
-      return true;
-    }
-    const font = '"Space Grotesk",sans-serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
+    const markers = [];
     if (state.mode === 'friends') {
-      const markers = people.slice(0, state.friends ? 3 : 1);
-      if (state.pin) markers.push(['Meet here', 2505, 1544, '#ffd965']);
-      g.font = '700 12px ' + font;
-      for (const [name, a, b, color] of markers) {
-        const [px, py] = project([a, b]);
-        if (px < 0 || px > w || py < 0 || py > h) continue;
-        const half = g.measureText(name).width / 2 + 9;
-        dot(px, py, 18, color + '2a');
-        dot(px, py, 8, '#10182d');
-        dot(px, py, 5, color);
-        const dir = name === 'Mika' || name === 'Alex' ? -1 : 1;
-        const nudge = name === 'Meet here' ? clamp(74 - (2505 - 1734) * scale, 0, 25) : 0;
-        for (const offset of [26 * dir, -26 * dir, 60 * dir, -60 * dir]) {
-          const cx = clamp(px + nudge, half + 8, w - half - 8), cy = py + offset;
-          if (!available(cx - half - 3, cy - 14, cx + half + 3, cy + 14)) continue;
-          g.strokeStyle = color;
-          g.lineWidth = 1.5;
-          g.beginPath();
-          g.moveTo(px, py);
-          g.lineTo(cx, cy);
-          g.stroke();
-          g.beginPath();
-          if (g.roundRect) g.roundRect(cx - half, cy - 11, half * 2, 22, 6);
-          else g.rect(cx - half, cy - 11, half * 2, 22);
-          g.fillStyle = color;
-          g.fill();
-          g.fillStyle = '#09152b';
-          g.fillText(name, cx, cy + .5);
-          break;
-        }
+      for (const [name, a, b, color] of people.slice(0, state.friends ? 3 : 1)) {
+        markers.push([name, ...project([a, b]), color, name === 'You' ? 1 : -1]);
       }
+      if (state.pin) markers.push(['Meet here', ...project([2505, 1544]), '#ffd965', 1,
+        clamp(74 - (2505 - 1734) * scale, 0, 25)]);
     }
-    const places = [
-      ['Stümpfling', 2450, 1535, 16],
-      ['Sutten', 1215, 1850, -19],
-      ['Roßkopf', 2919, 1975, 19],
-      ['Dreitannenhang', 2790, 854, -17],
-      ['Nordhang', 2050, 1196, -16],
-      ['Grünsee-Abfahrt', 3680, 2225, -17],
-      ['Osthang', 2740, 1377, -16],
-      ['Kurvenlift', 3500, 1080, -17],
-      ['Suttenbahn', 1560, 1795, 20],
-      ['Stümpflingbahn', 3400, 1460, 19],
-    ];
-    for (const [label, a, b, dy] of places) {
-      const [px, py] = project([a, b]);
-      const lift = /bahn|lift/.test(label);
-      g.font = (lift ? '400 11px ' : '700 12px ') + font;
-      const half = g.measureText(label).width / 2 + 4;
-      if (!available(px - half, py + dy - 10, px + half, py + dy + 10)) continue;
-      g.lineWidth = 4;
-      g.strokeStyle = '#071126cc';
-      g.strokeText(label, px, py + dy);
-      g.fillStyle = lift ? '#b9c9de' : '#f2f6ff';
-      g.fillText(label, px, py + dy);
-    }
-    const distance = [500, 250, 100, 50, 25, 10].find(d => d * scale < 85) || 10;
-    g.fillStyle = '#d7e4f7';
-    g.textAlign = 'left';
-    g.font = '700 11px ' + font;
-    g.fillText(distance + ' m', 15, h - 39);
-    g.fillRect(15, h - 29, distance * scale, 1.5);
-    for (const a of [15, 15 + distance * scale]) g.fillRect(a, h - 33, 1.5, 5);
-    g.textAlign = 'center';
-    dot(w - 27, h - 46, 22, '#091327bf');
-    g.fillStyle = '#d7e4f7';
-    g.fillText('N', w - 27, h - 57);
-    g.beginPath();
-    g.moveTo(w - 27, h - 48);
-    g.lineTo(w - 21, h - 30);
-    g.lineTo(w - 27, h - 34);
-    g.lineTo(w - 33, h - 30);
-    g.fill();
+    const places = spitzingLabels.map(([name, a, b, dy]) => [name, ...project([a, b]), dy]);
+    mapLabels(g, w, h, markers, places, scale);
   }
 
   function render() {

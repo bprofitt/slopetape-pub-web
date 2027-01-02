@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-import {figure} from './intro-figure.js?v=3';
+import {figure} from './intro-figure.js?v=4';
 
 const {sin,cos,PI}=Math, tau=2*PI;
-export const duration=8.24;
+// Pause the orbit for a comic beat. All movement and wipes are driven by
+// this one timeline, including the controls while the app is offline.
+const insert=1.6,cut=8.24;
+export const duration=cut+insert;
+const latch=2.24,smack=3.08;
+export const cues=[0,2.1,3.67,3.51+insert,4.64+insert,6.03+insert];
 export const colors=['#27ffdf','#ff489a','#ffc343'];
 const impact=[3.17,4.14,5.51];
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -12,12 +17,26 @@ function ease(t,a,b){
  const s=span(t,a,b);
  return s*s*(3-2*s);
 }
-function lens(w,h,t,ski,close,bend){
+function timing(seconds){
+ const t=seconds-insert*ease(seconds,1.15,3.8);
+ const tap=ease(seconds,latch-.19,latch)*(1-ease(seconds,smack,smack+.11));
+ const hit=ease(seconds,smack-.07,smack)*(1-ease(seconds,smack+.11,smack+.39));
+ const recoil=ease(seconds,smack+.055,smack+.32);
+ const lift=ease(seconds,1.54,2.13)*(1-ease(seconds,3.43,4.12));
+ const nod=ease(seconds,2.24,2.53)*(1-ease(seconds,2.82,3.33));
+ const wind=ease(seconds,2.55,2.89);
+ const strike=ease(seconds,2.865,smack);
+ const follow=ease(seconds,smack+.07,3.34);
+ const shot=ease(seconds,1.58,2.21)*(1-ease(seconds,smack+.05,3.69));
+ return {seconds,t,tap,hit,recoil,lift,nod,wind,strike,follow,shot};
+}
+function lens(w,h,pose,ski,close,bend){
+ const {t,shot,seconds,hit}=pose;
  // Camera moves around the same rig throughout. Coordinates are in metres,
  // +Z upwards. Distance controls perspective independently of field of view.
  const pan=ease(t,0,2.52),low=ease(t,2.1,2.98),across=ease(t,3.22,3.94);
- const rise=ease(t,4.23,5.25),back=ease(t,5.76,6.65),rush=ease(t,7.57,duration);
- const angle=mix(.92-1.31*pan+.64*across-.48*rise+.56*back-.46*rush,
+ const rise=ease(t,4.23,5.25),back=ease(t,5.76,6.65),rush=ease(t,7.57,cut);
+ const angle=mix(mix(.92-1.31*pan+.64*across-.48*rise+.56*back-.46*rush,-.126+.21*(seconds-2.57),shot),
     (ski?0:-.82)+.23*(t-6.49),close);
  const pitch=mix(.48-.4*pan+.09*low-.22*rise+.26*back-.13*rush,.055,close);
  // Pull back from a macro view of the case to reveal the three planes.
@@ -26,14 +45,22 @@ function lens(w,h,t,ski,close,bend){
   .8-.49*low+.81*rise-.33*back+.35*rush],reveal);
  // Push in on the helmet after the last watch locks.
  const head=ski?[0,-.273-.0403*bend,1.383-.1053*bend]:[.17,-.029,1.444-.08775*bend];
- const target=blend(wide,head,close);
+ // Hold both the visor and cuff in the reaction shot. Pull out on the
+ // rebound, so we can follow the same watch all the way to the front boot.
+ const upper=ski?[.037,-.312,1.183]:[.16,-.121,1.236];
+ const target=blend(blend(wide,upper,shot),head,close);
  const width=3.42-.64*pan-1.56*low-.16*rise+1.39*back;
  const height=3.2-.63*pan-1.67*low+.24*rise+1.23*back;
  // Give portrait phones a tighter shot of the boots, while retaining
  // clearance above the helmet and below the board on the wide shot.
  const portrait=1-ease(w/h,.51,1.08);
+ // Lead the rebound in narrow frames so the watch never leaves the shot.
+ const rebound=ease(seconds,3.10,3.33)*(1-ease(seconds,3.4,3.75));
+ const track=ease(seconds,3.89,4.27)*(1-ease(seconds,4.36,4.7));
+ target[0]+=portrait*(.208*rebound+.095*track);
  const tighter=1+portrait*(.13+.34*low-.35*rise+.1*back);
- const unit=mix(Math.min(tighter*w/width,h/height)*(1+3.1*rush)*mix(3.12,1,reveal),
+ const unit=mix(mix(Math.min(tighter*w/width,h/height)*(1+3.1*rush)*mix(3.12,1,reveal),
+    Math.min(w/1.29,h/1.122)*(1+.058*(seconds-2.22)+.04*hit),shot),
     Math.min(w/.45,h/.5)*(1+.12*(t-6.5)),close);
  const dist=4.8-.86*pan-1.04*low+back-1.28*rush;
  const ca=cos(angle),sa=sin(angle),sp=sin(pitch),cp=cos(pitch);
@@ -224,28 +251,63 @@ function orbit(i,t){
  const y=v[1]*.8-v[2]*.6,z=v[1]*.6+v[2]*.8;
  return [v[0]*.8-y*.6,v[0]*.6+y*.8,.89+z*.87];
 }
-function flight(i,t,mount){
+function bezier(a,b,c,d,s){
+ const p=blend(a,b,s),q=blend(b,c,s),r=blend(c,d,s);
+ return blend(blend(p,q,s),blend(q,r,s),s);
+}
+function flight(i,seconds,mount,cuff){
+ const t=seconds-insert*ease(seconds,1.15,3.8);
+ if(i===0){
+  if(seconds<=1.46)return orbit(0,seconds);
+  // He expects a watch on his wrist. The leading watch thinks so too.
+  if(seconds<latch){
+   return bezier(orbit(0,1.46),[.25,-1,.18],[1.13,-.68,1.46],cuff,ease(seconds,1.46,latch));
+  }
+  if(seconds<=smack+.055)return cuff;
+  if(seconds>=impact[0]+insert)return mount;
+  // Hold on the impact frame, then flick out, tumble and home in.
+  const peak=[.765,-.476,1.006];
+  if(seconds<3.82){
+   const s=span(seconds,smack+.055,3.82);
+   return bezier(cuff,[.683,-.485,1.29],[.811,-.47,1.27],peak,1-(1-s)**1.85);
+  }
+  return bezier(peak,[.759,-.48,.63],[.624,-.49,.161],mount,span(seconds,3.82,impact[0]+insert)**1.42);
+ }
+
+ // During the cutaway the other two watches swing round the far
+ // shoulder. Leave the leading boot clear for the corrected approach.
+ if(seconds>2.2){
+  if(i===1){
+   if(t>=impact[1])return mount;
+   const perch=[-.738,.249,.878];
+   if(t<3.07)return bezier(orbit(i,1.61),[.28,.22,1.82],[-.893,.86,1.57],perch,span(t,1.61,3.07));
+   return bezier(perch,[-.771,-.36,.27],[-.481,-.87,.508],mount,span(t,3.07,impact[1])**1.36);
+  }
+  if(t<3.46)return bezier(orbit(i,1.61),[1.05,.48,1.89],[.17,.835,1.59],orbit(i,3.46),span(t,1.61,3.46));
+ }
  const end=impact[i],start=end-.98;
  if(t<=start)return orbit(i,t);
  if(t>=end)return mount;
  const a=orbit(i,start),b=blend(a,orbit(i,start+.1),2);
  const gate=[[.73,-.84,.49],[-.81,-.83,.34],[.57,-1,1.31]][i];
  const s=span(t,start,end)**1.55;
- const p=blend(a,b,s),q=blend(b,gate,s),r=blend(gate,mount,s);
- return blend(blend(p,q,s),blend(q,r,s),s);
+ return bezier(a,b,gate,mount,s);
 }
 function metal(c,x1,y1,x2,y2,colors){
  const g=c.createLinearGradient(x1,y1,x2,y2);
  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));
  return g;
 }
-function watch(c,p,r,i,t){
- const col=colors[i],lock=ease(t,impact[i]-.42,impact[i]);
+function watch(c,p,r,i,pose){
+ const {t,seconds}=pose;
+ const tap=i===0?pose.tap:0;
+ const spin=i===0?ease(seconds,smack+.06,3.96):0;
+ const col=colors[i],lock=Math.max(tap,ease(t,impact[i]-.42,impact[i]));
  const turn=i===2?ease(t,.01,.81):1;
  const yaw=(1-lock)*mix(.26,sin(t*3.1+i)*.93,turn);
  c.save();c.translate(...p);
  halo(c,0,0,r*2.35,col+'8b');
- c.rotate((1-lock)*mix(-.32,.72*sin(3*t+i*3)+.21,turn));
+ c.rotate(tau*spin+(1-lock)*mix(-.32,.72*sin(3*t+i*3)+.21,turn)-.27*tap);
  c.scale(r*cos(yaw),r);
  const satin=metal(c,-.96,-.66,.82,.53,['#6d87a8','#dbefff','#314057','#637591','#f7fcff','#283956']);
  const nylon=metal(c,-.5,0,.49,.06,['#050b1a','#2e3c56','#111a32','#27344b','#080f24']);
@@ -290,20 +352,27 @@ function watch(c,p,r,i,t){
  oval(c,0,0,.616,.616,col+'37',.048);
  c.strokeStyle=col;c.lineWidth=.058;
  c.beginPath();c.arc(0,0,.616,-PI/2,-PI/2+tau*(.64+.13*sin(t*2+i)+.23*lock));c.stroke();
- // The two tape reels are also the pair of sensors on the app icon.
- c.strokeStyle=col;c.lineWidth=.044;
- c.beginPath();c.moveTo(-.34,-.16);c.lineTo(.34,-.16);
- c.quadraticCurveTo(.398,-.16,.398,-.09);c.lineTo(.398,.165);
- c.quadraticCurveTo(.398,.24,.31,.24);c.lineTo(-.31,.24);
- c.quadraticCurveTo(-.398,.24,-.398,.16);c.lineTo(-.398,-.09);
- c.quadraticCurveTo(-.398,-.16,-.34,-.16);c.stroke();
- for(const x of [-.213,.213]){
-  oval(c,x,.035,.086,.086,x>0?'#ff509c':'#2bffe3',.047);
-  const a=t*3.8;
-  oval(c,x+cos(a)*.045,.035+sin(a)*.045,.014,.014,'#fff');
+ // The reels blink into a puzzled little face just as the rider looks down.
+ if(tap>.95){
+  const blink=ease(seconds,2.49,2.55)*(1-ease(seconds,2.55,2.637));
+  for(const x of [-.21,.21])oval(c,x,-.071,.078,.164-.143*blink,paper);
+  oval(c,0,.2,.072,.077,pink,.042);
+ }else{
+  // The two tape reels are also the pair of sensors on the app icon.
+  c.strokeStyle=col;c.lineWidth=.044;
+  c.beginPath();c.moveTo(-.34,-.16);c.lineTo(.34,-.16);
+  c.quadraticCurveTo(.398,-.16,.398,-.09);c.lineTo(.398,.165);
+  c.quadraticCurveTo(.398,.24,.31,.24);c.lineTo(-.31,.24);
+  c.quadraticCurveTo(-.398,.24,-.398,.16);c.lineTo(-.398,-.09);
+  c.quadraticCurveTo(-.398,-.16,-.34,-.16);c.stroke();
+  for(const x of [-.213,.213]){
+   oval(c,x,.035,.086,.086,x>0?'#ff509c':'#2bffe3',.047);
+   const a=t*3.8;
+   oval(c,x+cos(a)*.045,.035+sin(a)*.045,.014,.014,'#fff');
+  }
+  line(c,[-.31,-.272],[.26,-.272],col,.058);
+  line(c,[.323,-.272],[.34,-.272],'#ff439a',.058);
  }
- line(c,[-.31,-.272],[.26,-.272],col,.058);
- line(c,[.323,-.272],[.34,-.272],'#ff439a',.058);
  const sweep=.25*sin(3*t+i);
  const lens=metal(c,-.7+sweep,-.66,.67+sweep,.57,['#ffffff00','#b3e4ff58','#dcfcff0e','#f4faff00','#a6f2ff19']);
  oval(c,0,0,.885,.885,lens);
@@ -520,28 +589,114 @@ function splice(c,w,h,phase,col){
  c.restore();
 }
 
-export function paintScene(c,w,h,t,ski=false,id='tide'){
- c.save();c.lineJoin='round';c.lineCap='round';
+// Hand-lettered reaction and punch line. Outline and highlights stay crisp
+// even on a cold offline launch, before the display font is available.
+let puzzled,nope;
+function lettering(c,path){
+ c.lineJoin='round';
+ for(const [x,y,width,col] of [[4,7,9,ink],[2,4,6,pink],[0,0,6,ink]]){
+  c.save();c.translate(x,y);c.lineWidth=width;c.strokeStyle=col;
+  c.stroke(path);c.fillStyle=col;c.fill(path,'evenodd');c.restore();
+ }
+ c.fillStyle=paper;c.fill(path,'evenodd');
+}
+function wristBeat(c,w,h,pose,cam,rider,p){
+ const {seconds:s,hit}=pose,{proj,unit}=cam;
+ if(s<2.11||s>insert+impact[0])return;
+ const [x,y]=proj(rider.head),u=Math.min(w,h);
+ const question=ease(s,2.24,2.43)*(1-ease(s,2.86,3));
+ if(question){
+  c.save();
+  c.translate(x+unit*.31,y-unit*.046);
+  c.rotate(.18+.117*sin(16*s));
+  const size=unit*.00273*(question+.19*sin(PI*question));
+  c.scale(size,size);
+  puzzled??=new Path2D('M-25 -9Q-24 -35 5 -34C33 -34 39 -5 19 6L10 11L7 18H-11L-9 5C-6 -1 8 -4 7 -12Q6 -21 -5 -15L-6 -8Z M-12 22L8 21L6 37L-14 38Z');
+  lettering(c,puzzled);
+  facet(c,[28,-29],[41,-48],[45,-40],mint);
+  facet(c,[35,-23],[53,-27],[53,-21],paper);
+  c.restore();
+ }
+ // The blip is local to the watch. No full-screen white flash.
+ if(s>latch&&s<2.64)dock(c,p,unit*.044,0,s-latch);
+ if(s>2.88&&s<3.36){
+  const [a,b]=proj(rider.palm);
+  c.save();
+  c.globalAlpha=ease(s,2.88,3.05)*(1-ease(s,3.16,3.36));
+  for(let i=0;i<3;i++){
+   const k=i===0?.37:i===1?.59:.29;
+   const y=b+(i-1)*unit*.045;
+   c.beginPath();c.moveTo(a-.045*unit,y);
+   c.quadraticCurveTo(a-unit*k*.67,y-unit*.06,a-unit*k,y-unit*.18);
+   c.quadraticCurveTo(a-unit*k*.67,y-unit*.022,a-.045*unit,y+unit*.022);
+   c.fillStyle=[mint,paper,pink][i];c.fill();
+  }
+  c.restore();
+ }
+ if(s>3&&s<3.7){
+  const centre=proj(rider.cuff);
+  const a=ease(s,3,3.115)*(1-ease(s,3.42,3.7));
+  impactPrint(c,centre,u*.039,1,s-smack);
+  const tall=w/h<.85;
+  c.save();
+  c.translate(w*(tall?.44:.235),tall?Math.max(.202*h,y-.39*unit):h*.488);
+  c.rotate(-.16-.16*hit);
+  const k=(tall?w*.00208:Math.min(u*.00227,w*.00144))*(a+.16*sin(a*PI));
+  c.scale(k,k);
+  c.transform(1,0,-.139,1,0,0);
+  nope??=new Path2D('M-112 -34H-92L-80 -3V-33H-63V34H-80L-94 4L-93 34H-112Z M-57 -11C-57 -43 -8 -44 -8 -11V13C-8 43 -57 44 -57 15Z M-38 -13V13Q-32 26 -27 13V-13Q-32 -25 -38 -13Z M-1 -33H19C54 -33 56 12 20 12H18V34H-1Z M17 -17V-2C31 -2 31 -17 17 -17Z M49 -33H88V-17H68V-9H84V5H68V18H90V34H49Z M94 -40H119L114 10H98Z M97 15H115V34H97Z');
+  lettering(c,nope);
+  c.restore();
+ }
+ if(s>3.82){
+  // The reticle follows the front cuff while the camera tilts down.
+  const [a,b]=proj(rider.mounts[0]);
+  const v=span(s,3.74,4.76);
+  c.save();c.translate(a,b);
+  c.globalAlpha=ease(v,0,.24)*(1-ease(v,.78,1));
+  c.rotate((1-v)*1.8);
+  const r=unit*(.117+.085*(1-v));
+  for(let i=0;i<4;i++){
+   for(const [weight,col] of [[.078,ink],[.036,mint]]){
+    c.beginPath();c.arc(0,0,r,-.44,.44);c.strokeStyle=col;c.lineWidth=r*weight;c.stroke();
+   }
+   line(c,[r*.78,0],[r*1.12,0],paper,r*.057);
+   c.rotate(PI*.5);
+  }
+  c.restore();
+ }
+}
+
+export function frameAt(c,w,h,seconds,ski,id){
+ const pose=timing(seconds),{t}=pose;
  const close=ease(t,5.87,6.12)*(1-ease(t,6.87,7.13));
  const beat=impact.reduce((s,n)=>s+ease(t,n-.21,n)*(1-ease(t,n+.06,n+.43)),0);
  const reaction=impact.reduce((s,n)=>s+(t<n?0:.46*sin((t-n)*12)*Math.exp(-5*(t-n))),0);
- const bend=.27+.1*sin(t*3)+reaction+.55*ease(t,7.18,7.91);
- const cam=lens(w,h,t,ski,close,bend),{proj,unit}=cam;
- alpine(c,w,h,t,cam,ski);
- poster(c,w,h,t,close,beat);
- const rider=figure(c,cam,ski,bend,id);
+ const bend=.27+.1*sin(t*3)+reaction+.55*ease(t,7.18,7.91)+.19*pose.nod-.16*pose.wind*pose.lift;
+ const cam=lens(w,h,pose,ski,close,bend),{proj}=cam;
+ const rider=figure(c,cam,ski,bend,id,pose);
  const paths=rider.mounts.map((mount,i)=>{
-  const t0=Math.min(t,impact[i]);
-  return Array.from({length:42},(_,j)=>proj(flight(i,t0-j*.021,mount)));
+  const t0=Math.min(seconds,insert+impact[i]);
+  return Array.from({length:42},(_,j)=>proj(flight(i,t0-j*.021,mount,rider.cuff)));
  });
+ return {pose,rider,paths,cam,close,beat};
+}
+export function paintScene(c,w,h,seconds,ski=false,id='tide'){
+ c.save();c.lineJoin='round';c.lineCap='round';
+ const {pose,rider,paths,cam,close,beat}=frameAt(c,w,h,seconds,ski,id);
+ const {t,hit,shot}=pose,{unit}=cam;
+ alpine(c,w,h,t,cam,ski);
+ poster(c,w,h,t,close,Math.max(beat,shot*.84));
  function pass(far){
   paths.forEach((path,i)=>{
    const fade=ease(t,.22,.59)*(1-ease(t,impact[i],impact[i]+.27));
    if(!fade)return;
-   contrail(c,path,colors[i],unit,fade,far);
+   contrail(c,path,colors[i],unit,fade*(i?1-shot:1-ease(seconds,2.22,2.56)*(1-ease(seconds,3.12,3.38))),far);
   });
   paths.forEach(([p],i)=>{
-   const age=t-impact[i],size=mix(.133,.051,ease(age,-.43,0)),r=p.k*size;
+   const age=t-impact[i],size=mix(.133,.051,ease(age,-.43,0));
+   const r=p.k*(i?size:mix(size,.078,pose.tap));
+   if(i&&shot===1)return;
    if((age<0&&p.depth>0)!==far)return;
    impactPrint(c,p,r,i,age);
    if(age>=0){
@@ -554,8 +709,8 @@ export function paintScene(c,w,h,t,ski=false,id='tide'){
     line(c,[x-span,y],[x+span,y],'#08152b85',r*.28);
     line(c,[x-span,y-r*.23],[x+span,y-r*.23],'#fff9',r*.024);
    }
-   c.globalAlpha=i===2?1:ease(t,.11,.5);
-   watch(c,p,r,i,t);dock(c,p,r,i,age);
+   c.globalAlpha=(i===2?1:ease(t,.11,.5))*(i?1-shot:1);
+   watch(c,p,r,i,pose);dock(c,p,r,i,age);
    c.globalAlpha=1;
   });
  }
@@ -570,7 +725,8 @@ export function paintScene(c,w,h,t,ski=false,id='tide'){
  vignette.addColorStop(0,'#07092100');vignette.addColorStop(1,'#040820aa');
  c.fillStyle=vignette;c.fillRect(0,0,w,h);
  const zoom=ease(t,7.5,8.05);
- velocity(c,w,h,t,Math.max(beat*.96,zoom,.32*close),t<4.64?mint:pink);
+ velocity(c,w,h,t,Math.max(beat*.96,zoom,.32*close,hit),t<4.64?mint:pink);
+ wristBeat(c,w,h,pose,cam,rider,paths[0][0]);
  if(close){
   const u=Math.min(w,h),p=ease(t,6.13,6.78);
   const x=w*.55+u*(-.22+p*.46),y=h*.526+u*(.018-.049*p);
