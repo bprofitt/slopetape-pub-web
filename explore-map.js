@@ -149,6 +149,15 @@ export async function createMap(canvas) {
         dot(a, b, radius, halo);
       }
     }
+    if (state.mode === 'ghost' && state.ghost) {
+      const path = track(state.ghost);
+      stroke(path, '#0f273c', 7);
+      stroke(path, '#4cffe5', 3);
+      for (const [a,b] of [state.ghost[0],state.ghost.at(-1)]) {
+        dot(a,b,7/scale,'#0f273c');
+        dot(a,b,4/scale,'#4cffe5');
+      }
+    }
     if (state.line) {
       const line = rides[state.focus === 'stumpfling' ? 1 : 0];
       stroke(line.threads[2], '#0a2941', 4.8);

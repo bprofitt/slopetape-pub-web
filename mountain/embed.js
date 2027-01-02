@@ -85,15 +85,15 @@
   function descentStatus(){
     const s=descentSample(time);
     return {...window.ReplayMeter.sample(ride.fix,time),ski:s.ski,
-      altitude:point[2],edge:s.edge,lean:Math.abs(s.roll),phase:time/240,playing,
-      seconds:240,elapsed:time,...(rival?race():{})};
+      altitude:s.position[2],edge:s.edge,lean:Math.abs(s.roll),phase:time/duration,playing,
+      seconds:duration,elapsed:time,...(rival?race():{})};
   }
   function seek(f){
     pause();
     initial=false;
     const pos=clamp(f,0,1);
     if(field) phase=pos;
-    else time=pos*240;
+    else time=pos*duration;
     draw();
   }
   function setCameraView(value) {
@@ -101,14 +101,15 @@
     if(field) setCamera(value);
     else reset(value);
   }
-  function load({compare=false, sport='snowboard',camera,position,speed,opponent}) {
+  function load({compare=false, sport='snowboard',camera,position,speed,opponent,run=1}) {
     pause();
     if (field) {
       root.removeAttribute('data-guides');
       setup(compare);
     } else {
       rival=opponent;
-      chooseSport(sport);
+      chooseSport(sport,opponent?1:run);
+      if(sport==='alpine_ski'&&!ride.ski)throw Error('Missing ski rhythm');
       profile=ride.fix.map(([,x,y,z])=>z);
     }
     $('speed').value=String(speed);
@@ -130,6 +131,7 @@
       load, seek, pause, camera:setCameraView,
       status:field?fieldStatus:descentStatus,
       profile:()=>profile,
+      dayRuns:field?undefined:dayRuns,
       totalMetres:()=>window.ReplayMeter.sample(ride.fix,duration).metres,
       play(){if(!playing) $('play').click()},
       peak(n){$('rows')?.querySelector('[data-turn="'+n+'"]')?.click()},

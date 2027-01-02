@@ -1,5 +1,6 @@
 // Public, memory-only edition. All interactive views use bundled examples.
-import {createMap} from './explore-map.js?v=1';
+import {createMap} from './explore-map.js?v=days2';
+import {summarizeDay,readings,previewItem,sampleDate,clock} from './ride-day.js?v=1';
 
 const $ = id => document.getElementById(id);
 const showReadings = window.ReplayMeter.mount($('hud'));
@@ -35,14 +36,22 @@ const turns = window.turnReview.turns.map(t => {
   return {...t,values,peak,at:values.indexOf(peak)/25};
 });
 const seconds = turns.at(-1).start+turns.at(-1).duration;
-const clips = {
-  field: {name:'Turns 53–55',sport:'Snowboard',duration:'11.76 s'},
-  board: {name:'Sutten descent',sport:'Snowboard',duration:'4:00'},
-  skis: {name:'Sutten descent',sport:'Skis',duration:'4:00'}
-};
+const sports={board:'Snowboard',skis:'Skis'};
+const dayCache=new Map();
+function exampleDay(player,clip){
+  if(!dayCache.has(clip)){
+    const tracks=player.dayRuns(clip==='skis'?'alpine_ski':'snowboard');
+    const day=summarizeDay(tracks);
+    // VS uses the first Sutten descent. Only the ghost preview draws this line.
+    day.ghost=tracks[0].fix.map(([,x,y])=>[x,y]);
+    dayCache.set(clip,day);
+  }
+  return dayCache.get(clip);
+}
 const views = {replay:'Replay',turns:'Turns',heatmap:'Heatmap',friends:'Friends',vs:'VS',sessions:'Sessions'};
 const state = {
-  tab:'replay', ride:'field', selected:'field', outfit:'tide',
+  tab:'replay', ride:'field', selected:'board', outfit:'tide',
+  run:1, stats:'run', friendsView:'meet', item:'day', recipient:'',
   layer:'traffic',focus:'resort',line:false,friends:true,pin:false,
   rival:'Mika',align:false,vsSport:'snowboard',
 };
@@ -111,6 +120,65 @@ function ridePicker(){
   return `<select id="clip" aria-label="Choose a ride">${selectOptions(
     {field:'Board · Recorded',board:'Board · Simulated',skis:'Skis · Simulated'},state.ride)}</select>`;
 }
+function runPicker(){
+  return `<div class="switches run-picker" role="group" aria-label="Choose run">${[1,2,3].map(n=>
+    `<button data-run="${n}" aria-pressed="${state.run===n}">Run ${n} <span></span></button>`).join('')}</div>`;
+}
+function statGrid(stats,label){
+  return `<dl class="reading-grid" aria-label="${label}">${readings(stats).map(([name,value])=>
+    `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+}
+function displayStats(day){
+  all('[data-run]').forEach(b=>b.querySelector('span').textContent=clock(day.runs[b.dataset.run-1].seconds));
+  if($('dayGrid'))$('dayGrid').innerHTML=statGrid(day.totals,'Day statistics');
+  if(!$('runGrid'))return;
+  const run=day.runs[state.run-1], whole=state.stats==='day';
+  $('runGrid').innerHTML=whole?statGrid(day.totals,'Day statistics')+
+    `<p class="note">${sampleDate} · 3 simulated runs · ${sports[state.ride]}</p>`:
+    statGrid(run,'Run statistics')+
+    `<p class="note">Altitude ${Math.round(run.low)}–${Math.round(run.high)} m · ${clock(run.seconds)} elapsed · No GPS gaps</p>`;
+}
+function friendPanel(){
+  const modes=choices({meet:'Meet up',sync:'Peer Sync'},state.friendsView,'friends-view');
+  if(state.friendsView==='meet')return `${modes}
+    ${heading('Simulated locations','On the mountain')}
+    <div class="people">
+      <div>${colorLabel('You','mint')}<span>Sutten</span></div>
+      <div>${colorLabel('Mika','rose')}<span>Nordhang</span></div>
+      <div>${colorLabel('Alex','lilac')}<span>Stümpfling</span></div>
+    </div>
+    ${switchRow('showFriends','Show friends',state.friends)}
+    ${switchRow('showPin','Meet at Suttenbahn',state.pin)}
+    <p class="note">Try a meeting pin at the top station. Nothing is sent and your location stays private.</p>
+    ${action('Compare a run with a friend','vs')}`;
+  return `${modes}
+    ${heading('Simulation · Nothing is sent','Peer-to-peer sharing')}
+    <label class="pick">Share with<select id="recipient">${selectOptions(
+      {'':'Choose friends',Mika:'Mika',Alex:'Alex',group:'Mika &amp; Alex'},state.recipient)}</select></label>
+    ${choices({day:'Day card',ghost:'Ghost',map:'Heatmap'},state.item,'item')}
+    <div class="peer-card" id="payload" aria-live="polite"></div>
+    <button class="solid" id="exchange" disabled>Simulate exchange</button>
+    <div id="receipt" role="status" hidden></div>`;
+}
+function displayItem(){
+  const day=dayCache.get(state.selected);
+  if(!day||!$('payload'))return;
+  const item=previewItem(state.item,day,sports[state.selected]);
+  $('payload').innerHTML=`<strong>${item.title}</strong><p>${item.body}</p><p class="note">${item.note}</p>`;
+  $('receipt').hidden=true;
+  $('receipt').replaceChildren();
+  $('exchange').disabled=!state.recipient;
+}
+function simulateExchange(focus=true){
+  if(!state.recipient||!$('payload'))return;
+  const names=state.recipient==='group'?'Mika and Alex':state.recipient;
+  const result={day:['day card','See day stats','sessions'],ghost:['ghost','Compare ghosts','vs'],
+    map:['group heatmap','Explore the heatmap','heatmap']}[state.item];
+  $('receipt').innerHTML=`<p>${icon('check')} Simulated · ${names} received the ${result[0]}.</p>${action(result[1],result[2])}`;
+  $('receipt').hidden=false;
+  $('exchange').disabled=true;
+  if(focus)$('receipt').querySelector('button').focus({preventScroll:true});
+}
 function detail() {
   if (state.tab==='turns') return `
     ${heading('Recorded · Front boot','Turn 53 vs 55')}
@@ -129,19 +197,9 @@ function detail() {
     ${switchRow('showLine','Overlay my run',state.line)}
     <p class="note" id="mapNote"></p>
     ${action('Find friends on this map','friends')}`;
-  if(state.tab==='friends') return `
-    ${heading('Simulated locations','On the mountain')}
-    <div class="people">
-      <div>${colorLabel('You','mint')}<span>Sutten</span></div>
-      <div>${colorLabel('Mika','rose')}<span>Nordhang</span></div>
-      <div>${colorLabel('Alex','lilac')}<span>Stümpfling</span></div>
-    </div>
-    ${switchRow('showFriends','Show friends',state.friends)}
-    ${switchRow('showPin','Meet at Suttenbahn',state.pin)}
-    <p class="note">Try a meeting pin at the top station. Nothing is sent and your location stays private.</p>
-    ${action('Compare a run with a friend','vs')}`;
+  if(state.tab==='friends') return friendPanel();
   if(state.tab==='vs') return `
-    ${heading('Simulated · Sutten','Ghost replay')}
+    ${heading('Simulated · Sutten · Run 1','Ghost replay')}
     ${choices({Mika:'You vs Mika',Alex:'You vs Alex'},state.rival,'rival')}
     <div class="scores"><div>${colorLabel('You','mint')}<strong>4:00</strong></div>
     <div>${colorLabel(state.rival,'rose')}<strong>${fmt(rival().finish)}</strong></div></div>
@@ -150,23 +208,22 @@ function detail() {
     <p class="note" id="vsInfo"></p>
     ${action('Explore the piste','heatmap')}`;
   if(state.tab==='sessions') return `
-    ${heading('Spitzingsee · 3 examples','Sessions')}
-    <div class="sessionList">${Object.entries(clips).map(([id,c])=>
-      `<button aria-pressed="${state.selected===id}" data-session="${id}">
-        <span><strong>${c.name}</strong><small>${c.sport} · ${id==='field'?'Recorded':'Simulated'}</small></span><b>${c.duration}</b>
-      </button>`).join('')}</div>
-    <p id="exampleStats" class="note">Three recorded turns · 11.76 s</p>
-    <p class="note">The two simulations share one route. In the app, Sessions groups runs by day. Switch runs in Replay to compare distance, descent and speed.</p>
-    ${action('Open in Replay','selected')}`;
+    ${heading(sampleDate+' · Simulated','Day stats · 3 runs')}
+    ${choices(sports,state.selected,'session')}
+    <div id="dayGrid" aria-live="polite"></div>
+    ${runPicker()}
+    ${action('Open run '+state.run+' in Replay','selected')}
+    <div class="day-links"><button data-go="sync">Preview day card</button>
+    <button data-go="linked">Recorded turns 53–55</button></div>`;
   if(state.ride!=='field') return `
     ${ridePicker()}
     <h3>Sutten descent</h3>
-    <dl class="stats">${stat('Elevation','altitude')+stat('Run total','runTotal')}</dl>
-    <p class="note" id="exampleStats"></p>
-    <div class="caption">Terrain view</div>
+    ${runPicker()}
+    ${choices({run:'Run statistics',day:'Day stats'},state.stats,'stats')}
+    <div id="runGrid" aria-live="polite"></div>
+    <div class="caption">Terrain view · <span id="altitude"></span></div>
     ${choices({follow:'Follow',whole:'Run',all:'Resort'},'follow','cam')}
-    <p class="note">A simulated four-minute descent on mapped terrain at Spitzingsee. ${state.ride==='skis'?'The ski rhythm comes from the three recorded snowboard turns.':'The trail changes colour with each edge.'}</p>
-    ${action('Race a ghost on Sutten','vs')}`;
+    ${action('Race a ghost on run 1','vs')}`;
   return `
     ${ridePicker()}
     <h3>Turns 53–55</h3>
@@ -204,7 +261,7 @@ function makeFrame(kind) {
   });
   const result={el,ready};
   frames.set(kind,result);
-  el.src='mountain/'+kind+'.html?v=parity3';
+  el.src='mountain/'+kind+'.html?v=days2';
   $('scene').prepend(el);
   return result;
 }
@@ -214,12 +271,21 @@ function showMenu(open) {
 }
 function updateMap() {
   const people=state.tab==='friends';
+  const preview=people&&state.friendsView==='sync';
+  if(preview&&state.item!=='day'){
+    const ghost=state.item==='ghost';
+    $('mapKey').innerHTML=ghost?colorLabel('Simulated ghost · Run 1','mint'):
+      '<span>Fewer riders</span><span class="scale traffic"></span><span>More riders</span>';
+    atlas?.set({mode:ghost?'ghost':'heatmap',focus:ghost?'sutten':'resort',layer:'traffic',
+      line:false,ghost:ghost?dayCache.get(state.selected)?.ghost:null});
+    return;
+  }
   const legend={
     traffic:['Fewer riders','More riders','Gold lines show where more riders passed. Popularity tells you nothing about snow conditions.'],
     speed:['Slower','Faster','Compare relative speeds along the piste. Colour reflects the simulated rides, not a recommended speed.'],
     stops:['Fewer stops','More stops','Pink clusters show where the simulated riders stopped. Zoom in to separate nearby pistes.']
   }[state.layer];
-  $('mapKey').innerHTML=people ?
+  $('mapKey').innerHTML=preview?'Sample locations stay off the day card':people ?
     '<span>Spitzingsee</span><span>Sample positions only</span>':
     `<span>${legend[0]}</span><span class="scale ${state.layer}"></span><span>${legend[1]}</span>`;
   if(state.line&&!people){
@@ -228,7 +294,7 @@ function updateMap() {
   if($('mapNote')) $('mapNote').textContent=legend[2];
   atlas?.set({
     mode:state.tab,focus:people?'resort':state.focus,layer:state.layer,
-    line:!people&&state.line,friends:people&&state.friends,pin:people&&state.pin,
+    line:!people&&state.line,friends:people&&state.friends,pin:people&&!preview&&state.pin,
   });
 }
 function cameraChanged(name) {
@@ -304,18 +370,16 @@ function setupPlayer(opts) {
   for(const item of $('layerMenu').querySelectorAll('.relief')) item.hidden=f;
   $('contours').checked=false;
   for(const key of ['ribbon','plane','trail','showRider','pistes','lifts','snowMesh','routeLineLayer']) $(key).checked=true;
-  $('total').textContent=compare?'100%':f?seconds.toFixed(2)+'s':'4:00';
   api.load({compare,sport:clip==='skis'?'alpine_ski':'snowboard',camera,position,speed:rate,
-    opponent:vs?rival():null});
+    run:vs?1:state.run,opponent:vs?rival():null});
+  $('total').textContent=compare?'100%':f?seconds.toFixed(2)+'s':clock(api.status().seconds);
   api.outfit(state.outfit);
   let profile;
   if(f)profile=compare?overlayGraph():turns.map((t,i)=>
     graph(samples(t.values,t.start/seconds,t.duration/seconds),[teal,gold,pink][i],false,true)).join('');
   else {
     const heights=api.profile(),min=Math.min(...heights);
-    if($('exampleStats'))$('exampleStats').textContent='Simulated · 4:00 · '+(api.totalMetres()/1000).toFixed(2)+' km · '+
-      (api.totalMetres()*3.6/240).toFixed(1)+' km/h average · '+Math.round(heights[0]-heights.at(-1))+' m net drop';
-    if($('runTotal'))$('runTotal').textContent=(api.totalMetres()/1000).toFixed(2)+' km';
+    if(!vs)displayStats(exampleDay(api,clip));
     profile=graph(samples(heights.map(z=>z-min),0,1,Math.max(...heights)-min),teal,false,true);
   }
   $('rail').querySelector('svg').innerHTML=profile;
@@ -327,6 +391,7 @@ async function show(tab,opts={}) {
   const restoreFocus=$('inspector').contains(active);
   pause();
   api=null;
+  if(tab!=='friends')state.recipient='';
   state.tab=tab;
   currentClip=tab==='turns'?'field':tab==='sessions'?state.selected:tab==='vs'?
     (state.vsSport==='alpine_ski'?'skis':'board'):state.ride;
@@ -340,7 +405,9 @@ async function show(tab,opts={}) {
   $('inspector').innerHTML=detail();
   if(restoreFocus){
     const control=active.id==='clip'?$('clip'):
-      active.dataset.session?document.querySelector('[data-session][aria-pressed=true]'):null;
+      active.dataset.session?document.querySelector('[data-session][aria-pressed=true]'):
+      active.dataset.run?document.querySelector('[data-run][aria-pressed=true]'):
+      active.dataset.friendsView?document.querySelector('[data-friends-view][aria-pressed=true]'):null;
     (control||document.querySelector('[data-tab][aria-pressed=true]')).focus({preventScroll:true});
   }
   $('wait').hidden=false;
@@ -357,6 +424,18 @@ async function show(tab,opts={}) {
       if(serial!==generation)return;
       atlas.resize();
       updateMap();
+      if($('payload')){
+        // A direct link to Friends can arrive before either player has opened.
+        if(!dayCache.has(state.selected)){
+          const target=makeFrame('run');
+          target.el.hidden=true;
+          const player=await target.ready;
+          if(serial!==generation)return;
+          exampleDay(player,state.selected);
+        }
+        displayItem();
+        updateMap();
+      }
     }else{
       const target=makeFrame(frameKind());
       const player=await target.ready;
@@ -370,10 +449,11 @@ async function show(tab,opts={}) {
     if(opts.autoplay&&api&&tour.running&&!document.hidden)play();
   } catch(error) {
     if(serial!==generation)return;
-    if(isMap) mapPromise=null;
+    if(isMap&&!atlas) mapPromise=null;
     else {
-      frames.get(frameKind())?.el.remove();
-      frames.delete(frameKind());
+      const kind=isMap?'run':frameKind();
+      frames.get(kind)?.el.remove();
+      frames.delete(kind);
     }
     api=null;
     $('wait').innerHTML='Couldn’t open this view. <button data-go="retry">Try again</button>';
@@ -382,8 +462,10 @@ async function show(tab,opts={}) {
   }
 }
 function selectRide(key){
-  state.ride=state.selected=key;
+  state.ride=key;
+  if(key!=='field')state.selected=key;
   state.vsSport=key==='skis'?'alpine_ski':'snowboard';
+  state.stats='run';
   show('replay');
 }
 
@@ -391,18 +473,18 @@ const instructions={
   replay:'Drag sideways to orbit, up or down to tilt. '+(matchMedia('(any-pointer: coarse)').matches?'Pinch to zoom.':'Arrow keys work too.')+' ↺ resets behind the rider.',
   turns:'Compare the peaks, then rotate the two tracks together.',
   heatmap:'Zoom into a piste, change the layer or add your own line.',
-  friends:'Show your group and drop a meeting pin at the lift.',
+  friends:'Drop a meeting pin or try Peer Sync with a friend.',
   vs:'Race a friend by time or line up the same stretch of piste.',
-  sessions:'Preview a recording or a simulated descent on skis or a board.'
+  sessions:'Pick a run to see its line. Open it in Replay to compare its statistics with the day.'
 };
 const steps=[
   {name:'Three linked turns',text:'Watch the edge ribbon change colour as the rider rolls from heel to toe.',tab:'replay',
-    state:{ride:'field',selected:'field',vsSport:'snowboard'},position:.08,rate:1,auto:true},
+    state:{ride:'field',selected:'board',run:1,stats:'run',vsSport:'snowboard'},position:.08,rate:1,auto:true},
   {name:'Early or late?',text:'Turn 53 peaks at 15%. Turn 55 waits until 83%. Watch where the lines separate.',tab:'turns',
     position:0,rate:.5,auto:true},
-  {name:'Switch to skis',text:'See the full Sutten piste, then follow a simulated ski run with the recorded rhythm.',tab:'sessions',
-    state:{selected:'skis'},camera:'whole',position:.18,rate:8,auto:true,
-    midway(){cameraChanged('follow');$('rate').value='2';api.speed(2)}},
+  {name:'Three runs, one day',text:'Check the day totals for three simulated ski runs. Follow the first one down Sutten.',tab:'sessions',
+    state:{selected:'skis',run:1,vsSport:'alpine_ski'},camera:'whole',position:.18,rate:8,auto:true,
+    midway(){cameraChanged('follow');rate='2';$('rate').value=rate;api.speed(rate)}},
   {name:'A run with a friend',text:'Race Mika by time, then match the same point on the piste to see the gap.',tab:'vs',
     state:{vsSport:'alpine_ski',rival:'Mika',align:false},position:.38,rate:2,auto:true,
     midway(){setOpponent('Mika',true)}},
@@ -410,8 +492,11 @@ const steps=[
     state:{focus:'resort',line:false,layer:'traffic'},
     midway(){state.focus=$('focus').value='sutten';state.line=$('showLine').checked=true;updateMap()}},
   {name:'Meet at the lift',text:'Find Mika and Alex and choose a place to meet. Everyone on this map is simulated.',tab:'friends',
-    state:{friends:true,pin:false},
-    midway(){state.pin=$('showPin').checked=true;updateMap()}}
+    state:{friendsView:'meet',friends:true,pin:false},
+    midway(){state.pin=$('showPin').checked=true;updateMap()}},
+  {name:'Peer Sync',text:'Mika can compare your day totals. Sharing the shape of your run takes a separate choice.',tab:'friends',
+    state:{friendsView:'sync',item:'day',recipient:'Mika',selected:'skis'},
+    midway(){simulateExchange(false)}}
 ];
 const tour={running:false,active:false,index:0,last:0,ms:0,raf:0,finished:false};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -522,7 +607,7 @@ new IntersectionObserver(([entry])=>{if(!entry.isIntersecting)hold()}).observe($
 function expand(wide) {
   $('workbench').classList.toggle('large',wide);
   document.body.classList.toggle('expanded',wide);
-  for(const node of all('header,.hero,.paper,footer,.skip'))node.inert=wide;
+  for(const node of all('header,.hero,.highlights,.paper,footer,.skip'))node.inert=wide;
   $('expand').innerHTML=icon(wide?'shrink':'expand');
   $('expand').setAttribute('aria-label',wide?'Exit expanded preview':'Expand preview');
   pressed($('expand'),wide);
@@ -554,21 +639,54 @@ $('app').addEventListener('click',e=>{
   if(!b||b.id==='expand')return;
   manual(b.id==='play');
   const a=b.dataset;
-  if(a.tab) {
-    if(a.tab==='sessions')state.selected=state.ride;
-    show(a.tab);
+  if(a.tab){
+    if(a.tab==='replay'&&state.tab==='sessions')selectRide(state.selected);
+    else show(a.tab);
   }
   if(a.go) {
+    if(b.closest('#receipt')){
+      if(a.go==='vs'){
+        state.rival=state.recipient==='Alex'?'Alex':'Mika';
+        state.vsSport=state.selected==='skis'?'alpine_ski':'snowboard';
+      }
+      if(a.go==='heatmap')Object.assign(state,{focus:'resort',line:false,layer:'traffic'});
+    }
     if(a.go==='linked')selectRide('field');
     else if(a.go==='selected')selectRide(state.selected);
+    else if(a.go==='sync')openSharing();
+    else if(a.go==='friends'){state.friendsView='meet';show('friends')}
     else if(a.go==='retry') show(state.tab);
     else show(a.go);
     if($('app').getBoundingClientRect().top<0)$('app').scrollIntoView({block:'start'});
   }
   if(a.session) {
     state.selected=a.session;
+    state.vsSport=a.session==='skis'?'alpine_ski':'snowboard';
     show('sessions');
   }
+  if(a.run){
+    state.run=Number(a.run);
+    state.stats='run';
+    show(state.tab,{camera,rate});
+  }
+  if(a.stats){
+    state.stats=a.stats;
+    all('[data-stats]').forEach(x=>pressed(x,x===b));
+    if(api)displayStats(exampleDay(api,state.ride));
+  }
+  if(a.friendsView){
+    state.friendsView=a.friendsView;
+    state.recipient='';
+    show('friends');
+  }
+  if(a.item){
+    state.item=a.item;
+    state.recipient=$('recipient').value='';
+    all('[data-item]').forEach(x=>pressed(x,x===b));
+    displayItem();
+    updateMap();
+  }
+  if(b.id==='exchange')simulateExchange();
   if(a.layer){
     state.layer=a.layer;
     all('[data-layer]').forEach(x=>pressed(x,x===b));
@@ -603,7 +721,7 @@ $('app').addEventListener('change',e=>{
   const {id,value,checked}=e.target;
   manual();
   if(id==='camera')cameraChanged(value);
-  if(id==='rate')api?.speed(value);
+  if(id==='rate'){rate=value;api?.speed(value)}
   if(id==='clip')selectRide(value);
   if(['ribbon','plane','guides','trail','showRider','pistes','lifts','snowMesh','routeLineLayer','contours'].includes(id))api?.layer(id,checked);
   if(id==='outfit'){state.outfit=value;api?.outfit(value)}
@@ -611,16 +729,29 @@ $('app').addEventListener('change',e=>{
   if(id==='showLine')state.line=checked;
   if(id==='showFriends')state.friends=checked;
   if(id==='showPin')state.pin=checked;
+  if(id==='recipient'){state.recipient=value;displayItem()}
   if(maps())updateMap();
 });
+function openSharing(){
+  Object.assign(state,{friendsView:'sync',item:'day',recipient:''});
+  show('friends');
+}
+function openExample(hash){
+  manual();
+  if(hash==='#peer-sync')openSharing();
+  else show('sessions');
+  document.querySelector('[data-tab][aria-pressed=true]').focus({preventScroll:true});
+  bringIntoView();
+}
 function reveal(hash){
   const node=$(hash.slice(1));
   if(node?.tagName==='DETAILS')node.open=true;
+  if(hash==='#day-stats'||hash==='#peer-sync')openExample(hash);
 }
 window.addEventListener('hashchange',()=>reveal(location.hash));
 all('a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{
   if(a.hash==='#explore')manual();
-  reveal(a.hash);
+  if(location.hash===a.hash||a.hash!=='#day-stats'&&a.hash!=='#peer-sync')reveal(a.hash);
 }));
 // Keep older ride bookmarks useful after moving detailed examples off the homepage.
 const legacy=new Set('mountain questions demo raw practice catch rhythm debrief coach visits torso studio runs gear apps web-app heatmap protected how cues timing grip angle edge ski-timing open progress'.split(' '));
@@ -629,12 +760,12 @@ const skis=new URLSearchParams(location.search).get('sport')==='skis';
 if(legacy.has(old)&&!['mountain','web-app','heatmap','demo'].includes(old)){
   location.replace('examples.html'+(skis?'?sport=skis':'')+'#'+old);
 } else {
-  reveal(location.hash);
   if(skis||old==='mountain'){
     state.ride=state.selected=skis?'skis':'board';
     state.vsSport=skis?'alpine_ski':'snowboard';
   }
-  show(old==='demo'?'turns':old==='heatmap'?'heatmap':'replay');
+  reveal(location.hash);
+  if(!['day-stats','peer-sync'].includes(old))show(old==='demo'?'turns':old==='heatmap'?'heatmap':'replay');
   if(legacy.has(old)){
     history.replaceState(null,'','#explore');
     $('explore').scrollIntoView();

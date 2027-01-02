@@ -1,7 +1,15 @@
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),g=canvas.getContext('2d'),base=document.createElement('canvas'),bg=base.getContext('2d');
 const {sin,cos,PI:pi}=Math,clamp=(v,l,h)=>Math.max(l,Math.min(v,h)),mix=(a,b,t)=>a+(b-a)*t;
 let W,H,cy,scale,angle,orbitOffset,pitch,zoom,center,mode,dem,features,ride,time=106.5,initial=true,playing=false,stamp,raf,point,dirty=true;
-const duration=240,samplesPerSecond=4;
+// Alternate simulated laps change the turn spacing and lateral excursion as
+// well as the clock. The original descent stays the reference for VS.
+const laps=[
+ {seconds:240,tempo:1,width:1},
+ {seconds:260,tempo:.84,width:1},
+ {seconds:225,tempo:1.16,width:.76}
+];
+let duration=laps[0].seconds;
+const samplesPerSecond=4;
 const clock=s=>Math.floor(s/60).toString().padStart(2,'0')+':'+Math.floor(s%60).toString().padStart(2,'0');
 function proj([x,y,z]){
  return projectLocal(x-center[0],y-center[1],z-center[2]);
@@ -10,27 +18,27 @@ function elevation(x,y){
  let a=clamp(x/10-.5,0,398.9999),b=clamp(-y/10-.5,0,298.9999),k=Math.floor(a)+400*Math.floor(b);
  a%=1;b%=1;return mix(mix(dem[k],dem[k+1],a),mix(dem[k+400],dem[k+401],a),b)/10
 }
-function gps(t){
- let lo=1,hi=ride.fix.length-1;while(lo<hi){let mid=(lo+hi)>>1;if(ride.fix[mid][0]<t)lo=mid+1;else hi=mid}let i=lo;
- let a=ride.fix[i-1],b=ride.fix[i],u=clamp((t-a[0])/(b[0]-a[0]),0,1);
+function gps(t,{fix}=ride){
+ let lo=1,hi=fix.length-1;while(lo<hi){let mid=(lo+hi)>>1;if(fix[mid][0]<t)lo=mid+1;else hi=mid}let i=lo;
+ let a=fix[i-1],b=fix[i],u=clamp((t-a[0])/(b[0]-a[0]),0,1);
  let x=mix(a[1],b[1],u),y=-mix(a[2],b[2],u);
  return [x,y,elevation(x,y)]
 }
 // Both demos traverse the same public piste at a constant along-piste speed.
-function course(){
+function course(seconds){
  const path=features.filter(([name])=>name==='Sutten-Talabfahrt').sort((a,b)=>b[2].length-a[2].length)[0][2];
  const length=[0];
  for(let i=1;i<path.length;i++)length.push(length[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
  return t=>{
-  const d=t/duration*length.at(-1),i=Math.max(1,length.findIndex(v=>v>=d)),[x,y]=path[i-1],[u,v]=path[i];
+  const d=t/seconds*length.at(-1),i=Math.max(1,length.findIndex(v=>v>=d)),[x,y]=path[i-1],[u,v]=path[i];
   const f=(d-length[i-1])/(length[i]-length[i-1]);
   return [mix(x,u,f),mix(y,v,f),Math.atan2(v-y,u-x),f];
  };
 }
-function demo(){
- const at=course(),fix=[];
- for(let t=0;t<=duration;t++){
-  const [x,y,a,f]=at(t),offset=7*sin(t*pi/4)*Math.sin(f*pi)**.5;
+function demo({seconds,tempo,width}=laps[0]){
+ const at=course(seconds),fix=[];
+ for(let t=0;t<=seconds;t++){
+  const [x,y,a,f]=at(t),offset=t===seconds?0:7*width*sin(t*tempo*pi/4)*Math.sin(f*pi)**.5;
   const X=x-sin(a)*offset,Y=y+cos(a)*offset;
   fix.push([t,X,Y,elevation(X,-Y)]);
  }
@@ -64,14 +72,14 @@ function skiPattern(turns){
   return (mix(offsets[i],offsets[i+1],u-i)-centre)*scale*(k<n?1:-1);
  };
 }
-function skiDemo(){
+function skiDemo({seconds,tempo,width}){
  const lateral=skiPattern(window.turnReview?.turns);
  if(!lateral)return null;
- const at=course(),fix=[];
+ const at=course(seconds),fix=[];
  // Round the polyline corners with a moving mean before applying the
  // cross-piste displacement. Map y points south, so left is (+dy, -dx).
- for(let i=0;i<=duration*samplesPerSecond;i++){
-  const t=i/samplesPerSecond,span=Math.min(2,t,duration-t);
+ for(let i=0;i<=seconds*samplesPerSecond;i++){
+  const t=i/samplesPerSecond,span=Math.min(2,t,seconds-t);
   const [a,b]=at(t-span),[c,d]=at(t+span);
   if(!span){fix.push([t,a,b,elevation(a,-b)]);continue}
   let x=0,y=0;
@@ -79,7 +87,7 @@ function skiDemo(){
    const [u,v]=at(t+k*span/4);
    x+=u;y+=v;
   }
-  const offset=lateral(t)*(.5-.5*cos(span*pi/2))/Math.hypot(c-a,d-b);
+  const offset=lateral(t*tempo)*width*(.5-.5*cos(span*pi/2))/Math.hypot(c-a,d-b);
   const X=x/9+(d-b)*offset,Y=y/9-(c-a)*offset;
   fix.push([t,X,Y,elevation(X,-Y)]);
  }
@@ -88,19 +96,20 @@ function skiDemo(){
 // Everything below is driven by the simulated route, including edge choice.
 // For forward regular riding a left bend lowers the heel (+j). deckFrame's
 // positive roll lifts +j, so the deck roll has the opposite sign to lean.
-function bearing(t,halfSpan){
- const a=gps(t-halfSpan),b=gps(t+halfSpan);
+function bearing(t,halfSpan,source=ride){
+ const a=gps(t-halfSpan,source),b=gps(t+halfSpan,source);
  return Math.atan2(b[1]-a[1],b[0]-a[0]);
 }
-function descentSample(t,position=gps(t)){
+function descentSample(t,position,source=ride){
+ position??=gps(t,source);
  const [x,y]=position;
- const change=bearing(t+.8,.9)-bearing(t-.8,.9);
+ const change=bearing(t+.8,.9,source)-bearing(t-.8,.9,source);
  const bend=Math.atan2(sin(change),cos(change));
  const lean=30*Math.tanh(1.7*bend);
- const ski=ride.ski===true;
+ const ski=source.ski===true;
  const edge=lean>7?(ski?'Left':'Heel'):lean< -7?(ski?'Right':'Toe'):'Transition';
  const color=lean>7?'#13ebc9':lean< -7?'#ff3898':'#f6fbff';
- return {ski,position,heading:bearing(t,.9)*180/pi,roll:-lean,edge,color,rate:Math.abs(bend)*180/(1.6*pi),
+ return {ski,position,heading:bearing(t,.9,source)*180/pi,roll:-lean,edge,color,rate:Math.abs(bend)*180/(1.6*pi),
          dx:(elevation(x+4,y)-elevation(x-4,y))/8,dy:(elevation(x,y+4)-elevation(x,y-4))/8};
 }
 const enabled=id=>$(id).getAttribute('aria-pressed')==='true';
@@ -439,7 +448,38 @@ function size(){
  dirty=true;draw()
 }
 function rerender(){dirty=true;draw()}
-let sport='snowboard',boardRide,skiRide;
+let sport='snowboard';
+const days={snowboard:[],alpine_ski:[]};
+function lapFor(sport,i){
+ return days[sport][i]??=(sport==='alpine_ski'?skiDemo:demo)(laps[i]);
+}
+function lapSamples(lap){
+ const length=lap.fix.at(-1)[0]*samplesPerSecond+1;
+ return lap.samples??=Array.from({length},(_,i)=>descentSample(i/samplesPerSecond,undefined,lap));
+}
+// Count simulated turns from the same quarter-second edges as the ribbon.
+// Ignore brief wobbles and don't split one arc across a neutral patch.
+function arcCount(samples){
+ let previous,streak=0,last,count=0;
+ for(const {edge} of samples){
+  streak=edge===previous?streak+1:1;
+  previous=edge;
+  if(edge!=='Transition'&&edge!==last&&streak>=samplesPerSecond){
+   count++;
+   last=edge;
+  }
+ }
+ return count;
+}
+function dayRuns(value=sport){
+ if(value!=='snowboard'&&value!=='alpine_ski')return [];
+ return laps.map((_,i)=>{
+  const lap=lapFor(value,i);
+  if(!lap)throw Error('Missing ski rhythm');
+  lap.turns??=arcCount(lapSamples(lap));
+  return {fix:lap.fix,turns:lap.turns};
+ });
+}
 function transitionWindows(samples){
  // Only slow genuine changes of turn side, not quiet or uncertain patches.
  const events=[];
@@ -452,16 +492,20 @@ function transitionWindows(samples){
  }
  return slowWindows(events,duration);
 }
-function chooseSport(value){
+function chooseSport(value,run=1){
  if(value!=='snowboard'&&value!=='alpine_ski')return;
  sport=value;
  // The parent can send the selection before the height grid has loaded.
- if(!boardRide)return;
- const next=sport==='alpine_ski'?(skiRide??=skiDemo())||boardRide:boardRide;
+ if(!days.snowboard[0])return;
+ const i=Number.isInteger(run)&&run>=1&&run<=laps.length?run-1:0;
+ const next=lapFor(sport,i)||days.snowboard[0];
  $('equipment').value=next.ski?'alpine_ski':'snowboard';
  if(next===ride&&ride.samples)return draw();
  ride=next;
- ride.samples??=Array.from({length:duration*samplesPerSecond+1},(_,i)=>descentSample(i/samplesPerSecond));
+ duration=ride.fix.at(-1)[0];
+ time=Math.min(time,duration);
+ $('seek').max=duration;
+ lapSamples(ride);
  ride.courseHeading??=bearing(duration/2,duration/2);
  ride.windows??=transitionWindows(ride.samples);
  let profile=ride.fix.map(([t,x,y,z])=>[t*1000/duration,47-(z-980)*.088].join(',')).join(' ');
@@ -473,7 +517,7 @@ window.addEventListener('message',e=>{
   chooseSport(e.data.sport);
 });
 function init(){
- boardRide=ride;
+ days.snowboard[0]=ride;
  chooseSport(sport);
  $('equipment').hidden=window.parent!==window;
  $('equipment').onchange=()=>chooseSport($('equipment').value);
