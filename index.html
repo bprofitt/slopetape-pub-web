@@ -17,13 +17,16 @@
   <link rel="stylesheet" href="gear.css?v=1">
   <link rel="stylesheet" href="run-breakdown.css?v=1">
   <link rel="stylesheet" href="review-tools.css?v=2">
+  <link rel="stylesheet" href="intro.css?v=1">
+  <link rel="stylesheet" href="recorder-tour.css?v=1">
   <link rel="stylesheet" href="mountain/meter.css?v=1">
   <script defer src="turns.js"></script>
   <script defer src="mountain/meter.js?v=2"></script>
-  <script type="module" src="explore.js?v=runs1"></script>
+  <script type="module" src="explore.js?v=intro1"></script>
   <script defer src="assets/ride-examples.js?v=1"></script>
-  <script type="module" src="review-tools.js?v=1"></script>
+  <script type="module" src="review-tools.js?v=2"></script>
   <script type="module" src="mount-demo.js?v=1"></script>
+  <script defer src="recorder-tour.js?v=1"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -32,6 +35,7 @@
       <a class="logo" href="#top" aria-label="SlopeTape home"><img src="assets/slopetape-logo-dark.png" alt="" width="934" height="184"></a>
       <nav aria-label="Main navigation">
         <a href="#explore">Try the app</a>
+        <a href="#watches">Watch recorder</a>
         <a href="#faq">FAQ</a>
         <a href="#roadmap">Roadmap</a>
       </nav>
@@ -60,6 +64,7 @@
         <noscript>Turn on JavaScript to try the interactive preview. You can also <a href="examples.html">read the ride examples</a>.</noscript>
         <div id="tour">
           <div class="modes" role="group" aria-label="Preview mode">
+            <button type="button" class="intro-link" data-play-intro>Play intro</button>
             <button id="demo" aria-pressed="false"><span data-icon="play"></span><span id="demoLabel">Play demo</span></button>
             <button id="manual" aria-pressed="true"><span data-icon="cursor"></span>Try me out</button>
           </div>
@@ -148,21 +153,73 @@
         <article>
           <p class="eyebrow">Gear tracker</p>
           <h2>Did the swap help?</h2>
-          <p>Track which setup you rode on each run. Try different bindings or skis, then switch back and compare the same turns.</p>
+          <p>Track which setup you rode on each run. Try different bindings or skis, then switch back. <a href="examples.html#gear">See how to compare similar turns</a> on each setup.</p>
           <a href="#gear">Track and compare gear <span aria-hidden="true">↑</span></a>
         </article>
         <article>
           <p class="eyebrow">Friends · Peer Sync</p>
           <h2>What can your friends see?</h2>
-          <p>Pair with friends and exchange data peer to peer. Share your day totals, race a friend’s ghost or see where your group rode on a heatmap.</p>
+          <p>Pair with friends and exchange data peer to peer. Choose what to share. Try <a href="#ghost">racing a friend’s ghost</a> or see where the group rode on a heatmap.</p>
           <a href="#peer-sync">Try a simulated exchange <span aria-hidden="true">↑</span></a>
         </article>
+      </div>
+    </section>
+    <section id="watches" data-examples="examples.html" aria-labelledby="watches-heading">
+      <div class="shell">
+        <div class="watch-heading">
+          <div>
+            <p class="eyebrow">Wear OS · Watch recorder</p>
+            <h2 id="watches-heading">From your boots to the replay</h2>
+          </div>
+          <button type="button" class="intro-link" data-play-intro>Play intro</button>
+        </div>
+        <div class="watch-tour">
+          <figure>
+            <div class="watch-stage">
+              <a class="watch-case" href="screens/wear-ready.png" aria-label="Enlarge the recorder screen">
+                <img src="screens/wear-ready.png" width="450" height="450" loading="lazy" alt="SlopeTape set to Board · Front with Record, Live data and Game mode">
+              </a>
+            </div>
+            <figcaption><a href="screens/wear-ready.png">Enlarge screenshot</a> · Android test build with simulated readings</figcaption>
+          </figure>
+          <div class="watch-guide">
+            <div class="watch-screens" role="group" aria-label="Choose a recorder screenshot" hidden></div>
+            <div class="watch-step" aria-live="polite" aria-atomic="true">
+              <h3>Start with one watch</h3>
+              <p>Strap a compatible Wear OS watch to a boot. It measures how that boot moves and turns. You can record without a phone. On the watch, tap Check mount and hold still for two seconds before recording.</p>
+            </div>
+            <a href="#walking-calibration">Try walking calibration</a>
+            <noscript>
+              <p>More recorder screenshots</p>
+              <a href="screens/wear-position.png">Mount</a> ·
+              <a href="screens/wear-gps.png">GPS</a> ·
+              <a href="screens/wear-protected.png">Lock</a> ·
+              <a href="screens/wear-sync.png">Sync</a> ·
+              <a href="screens/wear-recording.png">Save</a>
+            </noscript>
+          </div>
+        </div>
+        <div class="watch-results">
+          <div>
+            <h3>One watch · Rhythm</h3>
+            <p>Did you turn earlier on one pass? <a href="examples.html#demo">Compare two turns</a> from a front boot at Spitzingsee.</p>
+          </div>
+          <div>
+            <h3>Two watches · Timing</h3>
+            <p>See which boot moved first. Compare <a href="examples.html#timing">front and rear on a board</a> or <a href="examples.html#ski-timing">left and right on skis</a>.</p>
+          </div>
+          <div>
+            <h3>Three watches · Torso</h3>
+            <p>Add a chest watch. In this experimental example, <a href="examples.html#torso">see when the torso followed</a> the boots.</p>
+          </div>
+        </div>
+        <p class="watch-more"><a href="examples.html#watches">Watch setup and screenshots</a> · <a href="examples.html#how">Record your first run</a></p>
       </div>
     </section>
     <section class="shell" id="ride-tools" aria-labelledby="tools-title">
       <p class="eyebrow">Ride review · Simulated recordings</p>
       <h2 id="tools-title">From boot setup to the next run</h2>
-      <p>Split a descent, correct the piste and see how your turns compare. These examples use sample data only. Nothing leaves the page. Reload to clear your changes.</p>
+      <p>After a <a href="#watches">watch recording</a>, open <a href="#boot-setup">Boot setup</a> to check whether the clocks agree. In <b>Run review</b>, split a descent and compare turns. These exercises use sample data that stays on the page. Reload to reset.</p>
       <details class="mount-demo" id="walking-calibration">
         <summary>Try walking calibration</summary>
         <p>Which way did the watch face? In Settings → Screen on each watch, choose the direction before recording. This simulated watch recorded an outer mount. Try a different placement for a ski or snowboard boot. Review choices leave the recording unchanged.</p>
@@ -196,14 +253,14 @@
         <output aria-live="polite"></output>
         <p>The app filters a copy of the walking signal at 4 Hz, checks still posture separately and keeps the original motion for turns. Boot timing still requires measured frames and independent clocks.</p>
       </details>
-      <div id="reviewDemo"></div>
+      <div id="boot-setup"><div id="reviewDemo"></div></div>
       <noscript>Turn on JavaScript to try the six ride review examples.</noscript>
     </section>
     <section id="faq" class="paper">
       <div class="shell split">
         <div><p class="eyebrow">FAQ</p><h2>Good to know</h2></div>
         <div class="questions">
-          <details id="watches"><summary>Can I use a watch I already own?</summary><p>We’ve focused on Samsung Galaxy Watch4 models running Wear OS. Strap one watch to a boot to record motion. <a href="#walking-calibration">Try walking calibration</a>. Use two to see which leg moves first, or add a third for upper-body timing. <a href="examples.html#watches">See the watch setup</a>.</p></details>
+          <details><summary>Can I use a watch I already own?</summary><p>We’ve tested the Wear OS recorder on a Pixel Watch and Galaxy Watch4 models. Start with one watch on a boot to see your turn rhythm. <a href="#watches">Explore the recorder screens</a> or <a href="examples.html#how">set up your first recording</a>.</p></details>
           <details><summary>Do I need a phone or GPS on the slope?</summary><p>The watch can record on its own. Recording starts with the app controls locked to help prevent accidental taps. GPS is optional. Add a GPX track for route context or choose to include watch GPS in your review.</p></details>
           <details><summary>Which parts of this demo are real?</summary><p>The front-boot rotation and GPS for snowboard turns 53–55 come from a ride at Spitzingsee. The rear boot is simulated. The longer runs use real terrain with simulated motion. The gear comparisons, friends, VS results and heatmaps use sample data. The Ride review exercises use separate simulated recordings. <a href="#credits">Check the data sources</a>.</p></details>
           <details><summary>Can I tell whether I carved or skidded?</summary><p>Compare the direction your boot turns with your GPS track. A widening gap can suggest a skid. GPS spacing and the way you move inside the boot can also affect the result. The sensors can’t measure grip directly. <a href="examples.html#catch">Explore an edge change</a> or <a href="examples.html#technique">see why Technique lab can withhold a suggestion</a>.</p></details>

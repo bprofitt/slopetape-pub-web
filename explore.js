@@ -1,4 +1,5 @@
 // Public, memory-only edition. All interactive views use bundled examples.
+import {playIntro} from './intro.js';
 import {mountGear} from './gear.js?v=1';
 import {createMap} from './explore-map.js?v=days2';
 import {mountBreakdown,sampleDay} from './run-breakdown.js?v=1';
@@ -639,13 +640,27 @@ function hold(){
 function bringIntoView() {
   if(!$('workbench').classList.contains('large'))$('explore').scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});
 }
+let seenIntro=false;
+function beginTour(){
+  if(!$('workbench').classList.contains('large'))
+    $('explore').scrollIntoView({block:'start',behavior:'instant'});
+  tour.running=true;
+  goStep(0);
+}
+function introduce(){
+  seenIntro=true;
+  manual();
+  pause();
+  playIntro({id:state.outfit,start:beginTour});
+}
+for(const button of all('[data-play-intro]'))button.onclick=introduce;
 $('demo').onclick=()=>{
   if(tour.running)return hold();
-  bringIntoView();
   if(!tour.active){
-    tour.running=true;
-    goStep(0);
+    if(!seenIntro&&!reduced.matches)return introduce();
+    beginTour();
   } else {
+    bringIntoView();
     if(!reduced.matches&&steps[tour.index].auto&&api?.status().phase<1)play();
     resume();
   }
@@ -669,7 +684,7 @@ new IntersectionObserver(([entry])=>{if(!entry.isIntersecting)hold()}).observe($
 function expand(wide) {
   $('workbench').classList.toggle('large',wide);
   document.body.classList.toggle('expanded',wide);
-  for(const node of all('header,.hero,.highlights,#ride-tools,.paper,footer,.skip'))node.inert=wide;
+  for(const node of all('header,.hero,.highlights,#watches,#ride-tools,.paper,footer,.skip'))node.inert=wide;
   $('expand').innerHTML=icon(wide?'shrink':'expand');
   $('expand').setAttribute('aria-label',wide?'Exit expanded preview':'Expand preview');
   pressed($('expand'),wide);

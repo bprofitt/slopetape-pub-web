@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#10182d">
   <meta name="description" content="Explore ski and snowboard turns in 3D. Try the offline coaching examples, compare boot and torso timing and watch a private replay clip. Invite-only beta.">
   <meta property="og:title" content="SlopeTape — Ski and snowboard examples">
-  <meta property="og:description" content="Turn your existing smartwatches into high-resolution motion sensors. Explore every turn, compare your technique and discover how you move down the mountain.">
+  <meta property="og:description" content="Explore the Wear OS recorder screens, compare ski and snowboard turns in 3D and follow your boot movements from the piste to the replay.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://slopetape.com/assets/slopetape-logo-dark.png">
   <meta property="og:image:alt" content="SlopeTape cassette logo">
@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="gear.css?v=1">
   <link rel="stylesheet" href="run-breakdown.css?v=1">
   <link rel="stylesheet" href="review-tools.css?v=2">
+  <link rel="stylesheet" href="intro.css?v=1">
+  <link rel="stylesheet" href="recorder-tour.css?v=1">
   <script defer src="assets/field-motion.js"></script>
   <script defer src="turns.js"></script>
   <script defer src="review.js"></script>
@@ -28,8 +30,10 @@
   <script defer src="mountain/switch.js?v=runs1"></script>
   <script type="module" src="gear.js?v=1"></script>
   <script type="module" src="run-breakdown.js?v=1"></script>
-  <script type="module" src="review-tools.js?v=1"></script>
+  <script type="module" src="review-tools.js?v=2"></script>
   <script type="module" src="mount-demo.js?v=1"></script>
+  <script defer src="recorder-tour.js?v=1"></script>
+  <script type="module" src="examples-intro.js?v=1"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -39,7 +43,7 @@
       <nav aria-label="Main navigation">
         <a href="#questions">Overview</a>
         <a href="#mountain">3D replay</a>
-        <a href="#watches">How it works</a>
+        <a href="#watches">Watch recorder</a>
         <a href="./#explore">Web demo</a>
       </nav>
     </div>
@@ -52,7 +56,7 @@
           <h1 id="hero-title">Inside <em>SlopeTape</em></h1>
         </div>
         <div class="hero-intro">
-          <p class="hero-benefit">Compare two turns at Spitzingsee, line up your boots or see how a change of equipment can affect your timing.</p>
+          <p class="hero-benefit">Start with the <a href="#watches">watch recorder</a>, then follow two turns at Spitzingsee. Which boot moved first? Did a change of equipment make a difference?</p>
           <div class="actions">
             <a class="primary" href="#questions">Pick a question</a>
             <a class="secondary" href="./#explore">Back to the web demo</a>
@@ -71,8 +75,9 @@
           <span id="placement" aria-live="polite">One watch on each boot · Front &amp; rear</span>
         </div>
         <div class="feature-links">
-          <a href="#coach">Try the ride debrief <span aria-hidden="true">↘</span></a>
-          <a href="#web-app">See the web app <span aria-hidden="true">↘</span></a>
+          <a href="#watches">Recorder <span aria-hidden="true">↘</span></a>
+          <a href="#coach">Ride debrief <span aria-hidden="true">↘</span></a>
+          <a href="#web-app">Web app <span aria-hidden="true">↘</span></a>
         </div>
       </div>
       <div class="topics">
@@ -99,8 +104,11 @@
     <section class="summit" id="mountain" aria-labelledby="mountain-title">
       <div class="shell">
         <div class="summit-intro">
-          <h2 id="mountain-title">Replay your run</h2>
-          <p>Follow the piste on a snowboard or skis. <a href="#run-breakdown">Compare all three runs and time in zones</a>. Choose <b>Trackside</b>, <b>Front</b> or <b>Sky follow</b> under Camera. Set speed to <b>Auto</b> for slow motion at the edge changes.</p>
+          <div>
+            <h2 id="mountain-title">Replay your run</h2>
+            <button type="button" class="intro-link" data-play-intro>Play intro</button>
+          </div>
+          <p>Choose <b>Sky follow</b> under Camera to see the line through each turn. Switch to <b>Trackside</b> and set speed to <b>Auto</b> to slow down the edge change. <a href="#run-breakdown">Compare speed and time in heatmap zones across three runs</a>.</p>
         </div>
         <div class="replay-crew" hidden>
           <div class="crew-heading">
@@ -139,6 +147,83 @@
           <p>Terrain © <a href="https://geodaten.bayern.de/opengeodata/OpenDataDetail.html?pn=dgm1">Bayerische Vermessungsverwaltung, DGM1</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Cropped, averaged to 10 m and shaded. Pistes and lifts © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a href="mountain/trails.json">Adapted map data</a>.</p>
         </details>
         <noscript>Enable JavaScript to play the interactive mountain and turn examples.</noscript>
+      </div>
+    </section>
+    <section id="watches" data-examples="" aria-labelledby="watches-heading">
+      <div class="shell">
+        <div class="watch-heading">
+          <div>
+            <p class="eyebrow">Wear OS · Watch recorder</p>
+            <h2 id="watches-heading">From your boots to the replay</h2>
+          </div>
+          <button type="button" class="intro-link" data-play-intro>Play intro</button>
+        </div>
+        <div class="watch-tour">
+          <figure>
+            <div class="watch-stage">
+              <a class="watch-case" href="screens/wear-ready.png" aria-label="Enlarge the recorder screen">
+                <img src="screens/wear-ready.png" width="450" height="450" loading="lazy" alt="SlopeTape set to Board · Front with Record, Live data and Game mode">
+              </a>
+            </div>
+            <figcaption><a href="screens/wear-ready.png">Enlarge screenshot</a> · Android test build with simulated readings</figcaption>
+          </figure>
+          <div class="watch-guide">
+            <div class="watch-screens" role="group" aria-label="Choose a recorder screenshot" hidden></div>
+            <div class="watch-step" aria-live="polite" aria-atomic="true">
+              <h3>Start with one watch</h3>
+              <p>Strap a compatible Wear OS watch to a boot. It measures how that boot moves and turns. You can record without a phone. On the watch, tap Check mount and hold still for two seconds before recording.</p>
+            </div>
+            <a href="#walking-calibration">Try walking calibration</a>
+            <noscript>
+              <p>More recorder screenshots</p>
+              <a href="screens/wear-position.png">Mount</a> ·
+              <a href="screens/wear-gps.png">GPS</a> ·
+              <a href="screens/wear-protected.png">Lock</a> ·
+              <a href="screens/wear-sync.png">Sync</a> ·
+              <a href="screens/wear-recording.png">Save</a>
+            </noscript>
+          </div>
+        </div>
+        <div class="watch-results">
+          <div>
+            <h3>One watch · Rhythm</h3>
+            <p>Did you turn earlier on one pass? <a href="#demo">Compare two turns</a> from a front boot at Spitzingsee.</p>
+          </div>
+          <div>
+            <h3>Two watches · Timing</h3>
+            <p>See which boot moved first. Compare <a href="#timing">front and rear on a board</a> or <a href="#ski-timing">left and right on skis</a>.</p>
+          </div>
+          <div>
+            <h3>Three watches · Torso</h3>
+            <p>Add a chest watch. In this experimental example, <a href="#torso">see when the torso followed</a> the boots.</p>
+          </div>
+        </div>
+        <div class="watch-help">
+          <div>
+            <h3>Ready for your first run?</h3>
+            <p>The recorder is available by <a href="#beta">beta invitation</a>. Each watch can record on its own. Save each one separately, then <a href="#web-app">open the files for review</a>.</p>
+          </div>
+          <div>
+            <details><summary>Can I use a watch I already own?</summary>
+              <p>We’ve tested recording on a Pixel Watch and Galaxy Watch4 models. Support depends on the device. Start with one compatible Wear OS watch. To compare both boots and your torso, you’ll need three aligned recordings. The watches measure movement and can’t tell you the exact position of your shoulders.</p>
+            </details>
+            <details id="protected"><summary>Can my cuff stop the recording?</summary>
+              <p>In the latest Wear OS development build, <b>Protected mode</b> turns on automatically when you start recording. Check for <b>REC</b> and a moving timer before covering the watch. The recorder ignores ordinary taps, swipes and bezel movement. Wear OS still controls system actions, so keep both side buttons clear.</p>
+              <p>When you finish, hold the unlock button for two seconds until you see <b>Release</b>. Lift your finger, then tap <b>Tap to unlock</b> within ten seconds. With TalkBack, use <b>Request unlock</b> and <b>Confirm unlock</b>.</p>
+              <p>Unlocking keeps the recorder running. Tap <b>Save</b> to finish, or <b>Protect now</b> to cover it again. The controls lock again after 30 seconds. We still need to verify this on physical watches.</p>
+            </details>
+            <details><summary>Why I built SlopeTape</summary>
+              <p>Most days I ride without anyone filming. I’d get to the lift knowing one turn felt right and have no way to look back. So I strapped an old Pixel Watch to my front boot. When I felt the tail slip, I wanted to know what my back leg had done too. That’s how I ended up with two Galaxy Watch4s.</p>
+              <p>The recorder aims for about 100 readings a second from each motion sensor. Turns 53–55 come from my December ride at Spitzingsee. I only had the front watch then, so the rear trace is simulated.</p>
+            </details>
+            <details id="how"><summary>How do I record my first run?</summary>
+              <p><b>Check the mounts.</b> Choose front and rear for a snowboard or left and right for skis. Secure each watch and use <b>Check mount</b> while still. Start <b>Record</b> on each watch.</p>
+              <p><b>Line up the clocks.</b> In the experimental Bluetooth build, <a href="#protected">unlock the controls</a>, select <b>Sync watches</b> on both devices and confirm the pairing codes. They can compare clocks without a phone or GPS. This doesn’t start the other recorder. When you finish, unlock and save each recording separately. <a href="#boot-setup">Try the clock check</a> with two sample recordings.</p>
+              <p><b>After import.</b> Enable paired research. In Ride day, use <b>Suggest boot pairs</b>, then <b>Check mounts and assemble</b>. Review the roles, timing, possible strap movement and equipment before you confirm. Only add a route when the clocks also line up with the GPS track.</p>
+              <p><b>Find the turn.</b> Add a note about how it felt. <a href="#coach">Ask about your timing</a>, check the approach to a possible catch and pick one change to try on another pass.</p>
+            </details>
+          </div>
+        </div>
       </div>
     </section>
     <section id="debrief" class="shell debrief" aria-labelledby="debrief-heading">
@@ -300,7 +385,7 @@
     <section class="shell" id="ride-tools" aria-labelledby="tools-title">
       <p class="eyebrow">Ride review · Simulated recordings</p>
       <h2 id="tools-title">From boot setup to the next run</h2>
-      <p>Split a descent, correct the piste and see how your turns compare. These examples use sample data only. Nothing leaves the page. Reload to clear your changes.</p>
+      <p>After a <a href="#watches">watch recording</a>, open <a href="#boot-setup">Boot setup</a> to check whether the clocks agree. In <b>Run review</b>, split a descent and compare turns. These exercises use sample data that stays on the page. Reload to reset.</p>
       <details class="mount-demo" id="walking-calibration">
         <summary>Try walking calibration</summary>
         <p>Which way did the watch face? In Settings → Screen on each watch, choose the direction before recording. This simulated watch recorded an outer mount. Try a different placement for a ski or snowboard boot. Review choices leave the recording unchanged.</p>
@@ -334,7 +419,7 @@
         <output aria-live="polite"></output>
         <p>The app filters a copy of the walking signal at 4 Hz, checks still posture separately and keeps the original motion for turns. Boot timing still requires measured frames and independent clocks.</p>
       </details>
-      <div id="reviewDemo"></div>
+      <div id="boot-setup"><div id="reviewDemo"></div></div>
       <noscript>Turn on JavaScript to try the six ride review examples.</noscript>
     </section>
     <section class="shell run-sheet" id="run-breakdown" aria-label="Run comparison" tabindex="-1">
@@ -556,6 +641,7 @@
       <span class="topic-anchor" id="timing"></span><span class="topic-anchor" id="grip"></span><span class="topic-anchor" id="angle"></span><span class="topic-anchor" id="edge"></span>
       <p class="eyebrow">Inside SlopeTape · Snowboard examples</p>
       <h2 id="appsTitle">What can I see in my own turns?</h2>
+      <p>Pick a question to see how a <a href="#watches">watch recording</a> looks in review. Compare when each boot moved, then check the line you took through the turn.</p>
       <noscript>
         <p>Open a simulated example from the Linux app.
           <a href="screens/review-timing.png">Foot timing</a> ·
@@ -594,7 +680,7 @@
           </details>
           <details>
             <summary>What if I have watch recordings?</summary>
-            <p>Open the watch ZIP files in the web app. Check the boot assignments and timing before comparing both legs. <a href="#walking-calibration">Try walking calibration</a>. You can also load a regional terrain pack for offline replay, line up two turns in Replay Studio and export a silent comparison clip.</p>
+            <p>Open the ZIP files from your <a href="#watches">watch recorder</a> in the web app. Check the boot assignments and timing before comparing both legs. <a href="#walking-calibration">Try walking calibration</a>. You can also load a regional terrain pack for offline replay, line up two turns in Replay Studio and export a silent comparison clip.</p>
           </details>
           <details>
             <summary>How can I revisit a corrected ride?</summary>
@@ -775,37 +861,6 @@
           </div>
           <figcaption id="clip-caption">Tide links wide carves. Flare pops onto the box, slides sideways and jumps back into line. Volt switches edges on both skis. Filmed in the Linux game with scripted inputs and simulated snow. The boardslide plays at 60% speed.</figcaption>
         </figure>
-      </div>
-    </section>
-    <section class="shell kit-story" id="watches" aria-labelledby="watches-heading">
-      <div>
-        <p class="eyebrow">How it works</p>
-        <h2 id="watches-heading">Can I use a watch I already own?</h2>
-      </div>
-      <div>
-        <p>That older Wear OS watch in your drawer could be your first sensor. With a <a href="#beta">beta invitation</a>, you can install the SlopeTape recorder, strap the watch to a boot and leave your phone behind if you like.</p>
-        <p>With one watch on each boot, you can compare <b>front and rear</b> on a snowboard or <b>left and right</b> on skis. With an optional third watch, <a href="#torso">see when your upper body joins in</a>.</p>
-        <details><summary>Which watches work, and how many do I need?</summary>
-          <p><b>One watch</b> gives you the rhythm of the run and the movement of that boot. The <a href="#demo">Spitzingsee comparison</a> uses one front boot.</p>
-          <p><b>Two watches</b> let you line up both legs. On a snowboard, compare front and rear through an edge change. On skis, watch the left and right boots exchange roles as you link turns.</p>
-          <p><b>A third watch</b> on the torso adds an experimental upper-body trace. Did your upper body move at the same moment as your feet? It takes three aligned recordings to explore that. Exact shoulder position and posture are still unknown.</p>
-          <p>Look for a compatible Wear OS watch. We’ve tested recording on a Pixel Watch and Galaxy Watch4 models. Support depends on the device and these are still development builds.</p>
-        </details>
-        <details id="protected"><summary>Can my cuff stop the recording?</summary>
-          <p>In the latest Wear OS development build, <b>Protected mode</b> turns on automatically when you start recording. Check for <b>REC</b> and a moving timer before covering the watch. The recorder ignores ordinary taps, swipes and bezel movement. Wear OS still controls system actions, so keep both side buttons clear.</p>
-          <p>When you finish, hold the unlock button for two seconds until you see <b>Release</b>. Lift your finger, then tap <b>Tap to unlock</b> within ten seconds. With TalkBack, use <b>Request unlock</b> and <b>Confirm unlock</b>.</p>
-          <p>Unlocking keeps the recorder running. Tap <b>Save</b> to finish, or <b>Protect now</b> to cover it again. The controls lock again after 30 seconds. We still need to verify this on physical watches.</p>
-        </details>
-        <details><summary>Why I built SlopeTape</summary>
-          <p>Most days I ride without anyone filming. I’d get to the lift knowing one turn felt right and have no way to look back. So I strapped an old Pixel Watch to my front boot. When I felt the tail slip, I wanted to know what my back leg had done too. That’s how I ended up with two Galaxy Watch4s.</p>
-          <p>The recorder aims for about 100 readings a second from each motion sensor. Turns 53–55 come from my December ride at Spitzingsee. I only had the front watch then, so the rear trace is simulated.</p>
-        </details>
-        <details id="how"><summary>How do I record my first run?</summary>
-          <p><b>Check the mounts.</b> Choose front and rear for a snowboard or left and right for skis. Secure each watch and use <b>Check mount</b> while still. Start <b>Record</b> on each watch.</p>
-          <p><b>Line up the clocks.</b> In the experimental Bluetooth build, <a href="#protected">unlock the controls</a>, select <b>Sync watches</b> on both devices and confirm the pairing codes. They can compare clocks without a phone or GPS. This doesn’t start the other recorder. When you finish, unlock and save each recording separately.</p>
-          <p><b>After import.</b> Enable paired research. In Ride day, use <b>Suggest boot pairs</b>, then <b>Check mounts and assemble</b>. Review the roles, timing, possible strap movement and equipment before you confirm. Only add a route when the clocks also line up with the GPS track.</p>
-          <p><b>Find the turn.</b> Add a note about how it felt. <a href="#coach">Ask about your timing</a>, check the approach to a possible catch and pick one change to try on another pass.</p>
-        </details>
       </div>
     </section>
     <section id="roadmap" class="shell kit-story" aria-labelledby="roadmap-title">

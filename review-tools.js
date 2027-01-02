@@ -308,7 +308,7 @@ function backups(library){
 function mount(host){
   const libraries={snowboard:createLibrary('snowboard'),alpine_ski:createLibrary('alpine_ski')};
   let sport=new URLSearchParams(location.search).get('sport')==='skis'?'alpine_ski':'snowboard';
-  let tab='run';
+  let tab=location.hash==='#boot-setup'?'boots':'run';
   const three=window.SLOPETAPE_RIDE;
   function describePosition(){
     const slider=host.querySelector('[data-max]');
@@ -382,6 +382,17 @@ function mount(host){
     sport=skis?'alpine_ski':'snowboard';
     draw();
   }
+  function openBootSetup(){
+    if(location.hash==='#boot-setup'&&tab!=='boots'){
+      tab='boots';
+      draw();
+    }
+  }
+  window.addEventListener('hashchange',openBootSetup);
+  // A repeated link need not change the URL after switching tabs by hand.
+  document.addEventListener('click',e=>{
+    if(e.target.closest('a[href="#boot-setup"]'))openBootSetup();
+  });
   window.addEventListener('review-sport',e=>select(e.detail==='skis'));
   for(const key of ['ski','board'])document.getElementById(key+'-kit')?.addEventListener('click',()=>select(key==='ski'));
   draw();
