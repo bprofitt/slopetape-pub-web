@@ -459,25 +459,26 @@ function lapSamples(lap){
 }
 // Count simulated turns from the same quarter-second edges as the ribbon.
 // Ignore brief wobbles and don't split one arc across a neutral patch.
-function arcCount(samples){
- let previous,streak=0,last,count=0;
- for(const {edge} of samples){
+function arcStats(samples){
+ let previous,streak=0,last,turns=0,peakRoll=0;
+ for(const [i,{edge,roll}] of samples.entries()){
+  if(i)peakRoll=Math.max(peakRoll,Math.abs(roll-samples[i-1].roll)*samplesPerSecond);
   streak=edge===previous?streak+1:1;
   previous=edge;
   if(edge!=='Transition'&&edge!==last&&streak>=samplesPerSecond){
-   count++;
+   turns++;
    last=edge;
   }
  }
- return count;
+ return {turns,peakRoll};
 }
 function dayRuns(value=sport){
  if(value!=='snowboard'&&value!=='alpine_ski')return [];
  return laps.map((_,i)=>{
   const lap=lapFor(value,i);
   if(!lap)throw Error('Missing ski rhythm');
-  lap.turns??=arcCount(lapSamples(lap));
-  return {fix:lap.fix,turns:lap.turns};
+  lap.stats??=arcStats(lapSamples(lap));
+  return {fix:lap.fix,...lap.stats};
  });
 }
 function transitionWindows(samples){
@@ -545,8 +546,8 @@ function init(){
  canvas.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();orbit(e.key==='ArrowRight'?.12:e.key==='ArrowLeft'?-.12:0,e.key==='ArrowUp'?-.1:e.key==='ArrowDown'?.1:0);rerender()}};
  size();reset('follow');new ResizeObserver(size).observe(canvas)
 }
-Promise.all([fetch('height.bin').then(r=>r.arrayBuffer()),fetch('trails.json').then(r=>r.json())]).then(([d,f])=>{
+window.suttenReady=Promise.all([fetch('height.bin').then(r=>r.arrayBuffer()),fetch('trails.json').then(r=>r.json())]).then(([d,f])=>{
  if(d.byteLength!==240000)throw Error('Missing height grid');
- dem=new Uint16Array(d);features=f;ride=demo();init()
+ dem=new Uint16Array(d);features=f;ride=demo();init();return dayRuns
 }).catch(()=>{$('tele').textContent='Terrain unavailable. Try the turn comparison above.'});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});

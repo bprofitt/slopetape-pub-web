@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="brand.css">
   <link rel="stylesheet" href="styles.css?v=logo1">
   <link rel="stylesheet" href="gear.css?v=1">
+  <link rel="stylesheet" href="run-breakdown.css?v=1">
   <link rel="stylesheet" href="review-tools.css?v=2">
   <script defer src="assets/field-motion.js"></script>
   <script defer src="turns.js"></script>
@@ -24,8 +25,9 @@
   <script defer src="app.js?v=crew1"></script>
   <script defer src="assets/ride-examples.js?v=1"></script>
   <script defer src="debrief.js?v=lab1"></script>
-  <script defer src="mountain/switch.js?v=meter1"></script>
+  <script defer src="mountain/switch.js?v=runs1"></script>
   <script type="module" src="gear.js?v=1"></script>
+  <script type="module" src="run-breakdown.js?v=1"></script>
   <script type="module" src="review-tools.js?v=1"></script>
   <script type="module" src="mount-demo.js?v=1"></script>
 </head>
@@ -98,7 +100,7 @@
       <div class="shell">
         <div class="summit-intro">
           <h2 id="mountain-title">Replay your run</h2>
-          <p>Follow the piste on a snowboard or skis. Choose <b>Trackside</b>, <b>Front</b> or <b>Sky follow</b> under Camera. Set speed to <b>Auto</b> for slow motion at the edge changes.</p>
+          <p>Follow the piste on a snowboard or skis. <a href="#run-breakdown">Compare all three runs and time in zones</a>. Choose <b>Trackside</b>, <b>Front</b> or <b>Sky follow</b> under Camera. Set speed to <b>Auto</b> for slow motion at the edge changes.</p>
         </div>
         <div class="replay-crew" hidden>
           <div class="crew-heading">
@@ -124,7 +126,7 @@
             </div>
             <p id="provenance" aria-live="polite">Spitzingsee · Simulated snowboard run</p>
           </div>
-          <iframe id="player" src="mountain/run.html?v=meter1" title="3D Mountain Replay · Simulated snowboard descent on Sutten" allowfullscreen></iframe>
+          <iframe id="player" src="mountain/run.html?v=runs1" title="3D Mountain Replay · Simulated snowboard descent on Sutten" allowfullscreen></iframe>
         </div>
         <div class="deck-guide"><p id="guide">Press Play to follow the rider. The plane tips with the board. The trail marks the path and the ribbon shows how the tilt changed. Teal shows heel, pink shows toe and white shows the transition. Drag to rotate or pinch to zoom.</p>
           <a href="#demo">Compare these turns</a></div>
@@ -335,6 +337,10 @@
       <div id="reviewDemo"></div>
       <noscript>Turn on JavaScript to try the six ride review examples.</noscript>
     </section>
+    <section class="shell run-sheet" id="run-breakdown" aria-label="Run comparison" tabindex="-1">
+      <p>Loading simulated runs…</p>
+      <noscript>Turn on JavaScript to compare each run with the day.</noscript>
+    </section>
     <section id="runs" class="shell lesson" aria-labelledby="runs-title">
       <div>
         <p class="eyebrow">Run by run · GPS</p>
@@ -342,7 +348,7 @@
         <p>You took the same run twice. Both times you topped out at 45 km/h, yet the second run took 20 seconds less. What changed?</p>
         <p>Your average went from 30 to 36 km/h. <a href="#mountain">Go back to the bend</a> where you usually slow down. Did you take a straighter line or carry more speed out of the turn?</p>
         <p>In <b>Ride day</b>, separate descents from lifts and breaks on your GPX track. Trim, split, join or exclude sections, then undo an edit without changing the original. <a href="#ride-tools">Review a split run.</a> <a href="#visits">Compare the morning with lunchtime.</a></p>
-        <p>Save all runs together. Open <b>Sessions</b> for the day’s totals, then switch runs right in <b>Replay</b>. Check each run’s altitude range and GPS gaps before comparing speeds. <a href="./#day-stats">Explore a three-run day</a>.</p>
+        <p>Save all runs together. Open <b>Sessions</b> for the day’s totals, then switch runs right in <b>Replay</b>. Check each run’s altitude range and GPS gaps before comparing speeds. In the <a href="#run-breakdown">three-run example</a>, select a row to compare turn rhythm and time in heatmap zones. Run 2 has no heart rate data. <a href="./#day-stats">Explore a three-run day</a>.</p>
       </div>
       <div class="run-example">
         <table>

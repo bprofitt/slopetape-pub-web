@@ -38,7 +38,7 @@
     if (comparing === ghost) return;
     comparing = ghost;
     display();
-    player.src = ghost ? 'mountain/compare.html?v=meter1' : 'mountain/run.html?v=meter1';
+    player.src = ghost ? 'mountain/compare.html?v=meter1' : 'mountain/run.html?v=runs1';
   }
   tabs.forEach((b, i) => b.addEventListener('click', () => open(Boolean(i))));
   // Reuse the overview’s sport selection and boot labels. A change

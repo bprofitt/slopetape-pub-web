@@ -1,7 +1,8 @@
 // Public, memory-only edition. All interactive views use bundled examples.
 import {mountGear} from './gear.js?v=1';
 import {createMap} from './explore-map.js?v=days2';
-import {summarizeDay,readings,previewItem,sampleDate,clock} from './ride-day.js?v=1';
+import {mountBreakdown,sampleDay} from './run-breakdown.js?v=1';
+import {readings,previewItem,sampleDate,clock} from './ride-day.js?v=1';
 
 const $ = id => document.getElementById(id);
 const showReadings = window.ReplayMeter.mount($('hud'));
@@ -43,7 +44,7 @@ const dayCache=new Map();
 function exampleDay(player,clip){
   if(!dayCache.has(clip)){
     const tracks=player.dayRuns(clip==='skis'?'alpine_ski':'snowboard');
-    const day=summarizeDay(tracks);
+    const day=sampleDay(tracks,clip);
     // VS uses the first Sutten descent. Only the ghost preview draws this line.
     day.ghost=tracks[0].fix.map(([,x,y])=>[x,y]);
     dayCache.set(clip,day);
@@ -69,6 +70,30 @@ const gear=mountGear($('gearDemo'),{
     document.querySelector('[data-tab="replay"]').focus({preventScroll:true});
   }
 });
+const sheet=$('run-breakdown');
+const renderSheet=mountBreakdown(sheet,(sport,index)=>{
+  manual();
+  state.selected=sport;
+  state.vsSport=sport==='skis'?'alpine_ski':'snowboard';
+  if(state.tab==='replay')state.ride=sport;
+  if(index)state.run=index;
+  state.stats=index?'run':'day';
+  show(state.tab,{camera,rate});
+});
+sheet.querySelector('.rs-open').addEventListener('click',e=>{
+  e.preventDefault();
+  manual();
+  state.selected=currentClip;
+  if(state.stats==='day')show('sessions');
+  else selectRide(currentClip);
+  $('app').scrollIntoView({block:'start'});
+  document.querySelector('[data-tab][aria-pressed=true]').focus({preventScroll:true});
+});
+const sheetLink='<button class="rs-jump" data-go="breakdown" disabled>Compare runs &amp; time in zones ↓</button>';
+function focusSheet(){
+  sheet.scrollIntoView({block:'start'});
+  sheet.focus({preventScroll:true});
+}
 const fieldStart = 2.45 / seconds;
 const rival = () => ({name:state.rival,finish:state.rival==='Mika'?236:233,align:state.align});
 const maps = () => ['heatmap','friends'].includes(state.tab);
@@ -143,6 +168,9 @@ function statGrid(stats,label){
     `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
 }
 function displayStats(day){
+  renderSheet(day,currentClip,state.stats==='day'?0:state.run);
+  sheet.hidden=false;
+  $('inspector').querySelector('[data-go=breakdown]').disabled=false;
   all('[data-run]').forEach(b=>b.querySelector('span').textContent=clock(day.runs[b.dataset.run-1].seconds));
   if($('dayGrid'))$('dayGrid').innerHTML=statGrid(day.totals,'Day statistics');
   if(!$('runGrid'))return;
@@ -226,6 +254,7 @@ function detail() {
     ${heading(sampleDate+' · Simulated','Day stats · 3 runs')}
     ${choices(sports,state.selected,'session')}
     <div id="dayGrid" aria-live="polite"></div>
+    ${sheetLink}
     ${runPicker()}
     ${action('Open run '+state.run+' in Replay','selected')}
     <div class="day-links"><button data-go="sync">Preview day card</button>
@@ -238,6 +267,7 @@ function detail() {
     ${runPicker()}
     ${choices({run:'Run statistics',day:'Day stats'},state.stats,'stats')}
     <div id="runGrid" aria-live="polite"></div>
+    ${sheetLink}
     <div class="caption">Terrain view · <span id="altitude"></span></div>
     ${choices({follow:'Follow',whole:'Run',all:'Resort'},'follow','cam')}
     ${action('Race a ghost on run 1','vs')}`;
@@ -278,7 +308,7 @@ function makeFrame(kind) {
   });
   const result={el,ready};
   frames.set(kind,result);
-  el.src='mountain/'+kind+'.html?v=days2';
+  el.src='mountain/'+kind+'.html?v=runs1';
   $('scene').prepend(el);
   return result;
 }
@@ -409,6 +439,8 @@ async function show(tab,opts={}) {
   pause();
   api=null;
   if(tab!=='friends')state.recipient='';
+  if(tab==='sessions'&&state.tab!=='sessions')state.stats='day';
+  if(tab!=='sessions'&&(tab!=='replay'||state.ride==='field'))sheet.hidden=true;
   state.tab=tab;
   currentClip=tab==='turns'?'field':tab==='sessions'?state.selected:tab==='vs'?
     (state.vsSport==='alpine_ski'?'skis':'board'):state.ride;
@@ -482,6 +514,7 @@ async function show(tab,opts={}) {
       frames.delete(kind);
     }
     api=null;
+    sheet.hidden=true;
     $('wait').innerHTML='Couldn’t open this view. <button data-go="retry">Try again</button>';
     stopTour(false);
     console.warn('Preview unavailable',error);
@@ -502,14 +535,14 @@ const instructions={
   friends:'Drop a meeting pin or try Peer Sync with a friend.',
   vs:'Race a friend by time or line up the same stretch of piste.',
   gear:'Assign each run a setup. Compare visits to see what happened when you switched back.',
-  sessions:'Compare run and day statistics in Replay. Try Ride review to split a separate sample and inspect its turns.'
+  sessions:'Compare runs below the replay. Choose All or a numbered run to see turn rhythm and time in heatmap zones.'
 };
 const steps=[
   {name:'Three linked turns',text:'Watch the edge ribbon change colour as the rider rolls from heel to toe.',tab:'replay',
     state:{ride:'field',selected:'board',run:1,stats:'run',vsSport:'snowboard'},position:.08,rate:1,auto:true},
   {name:'Early or late?',text:'Turn 53 peaks at 15%. Turn 55 waits until 83%. Watch where the lines separate.',tab:'turns',
     position:0,rate:.5,auto:true},
-  {name:'Three runs, one day',text:'Compare three ski runs. Try Ride review to split a separate sample and inspect its turns.',tab:'sessions',
+  {name:'Three runs, one day',text:'Compare three ski runs. Select a row below the replay to see turn rhythm and time in heatmap zones.',tab:'sessions',
     state:{selected:'skis',run:1,vsSport:'alpine_ski'},camera:'whole',position:.18,rate:8,auto:true,
     midway(){cameraChanged('follow');rate='2';$('rate').value=rate;api.speed(rate)}},
   {name:'A run with a friend',text:'Race Mika by time, then match the same point on the piste to see the gap.',tab:'vs',
@@ -680,6 +713,7 @@ $('app').addEventListener('click',e=>{
       }
       if(a.go==='heatmap')Object.assign(state,{focus:'resort',line:false,layer:'traffic'});
     }
+    if(a.go==='breakdown'){if(!sheet.hidden)focusSheet();return}
     if(a.go==='tools'){
       if($('workbench').classList.contains('large'))expand(false);
       window.dispatchEvent(new CustomEvent('review-sport',{detail:state.selected}));
@@ -775,13 +809,18 @@ function openSharing(){
 }
 function openExample(hash){
   manual();
+  if(hash==='#run-breakdown'){
+    state.stats='day';
+    show('sessions').then(()=>{if(!sheet.hidden)focusSheet();else bringIntoView()});
+    return;
+  }
   if(hash==='#peer-sync')openSharing();
   else if(hash==='#ghost')show('vs');
   else show(hash==='#gear'?'gear':'sessions');
   document.querySelector('[data-tab][aria-pressed=true]').focus({preventScroll:true});
   bringIntoView();
 }
-const examples=['#day-stats','#peer-sync','#gear','#ghost'];
+const examples=['#day-stats','#run-breakdown','#peer-sync','#gear','#ghost'];
 function reveal(hash){
   const node=$(hash.slice(1));
   if(node?.tagName==='DETAILS')node.open=true;
@@ -799,6 +838,11 @@ const skis=new URLSearchParams(location.search).get('sport')==='skis';
 if(legacy.has(old)&&!['mountain','web-app','heatmap','demo'].includes(old)){
   location.replace('examples.html'+(skis?'?sport=skis':'')+'#'+old);
 } else {
+  const run=Number(new URLSearchParams(location.search).get('run'));
+  if(old==='explore'&&[1,2,3].includes(run)){
+    state.run=run;
+    state.ride=skis?'skis':'board';
+  }
   if(skis||old==='mountain'){
     state.ride=state.selected=skis?'skis':'board';
     state.vsSport=skis?'alpine_ski':'snowboard';
